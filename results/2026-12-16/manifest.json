@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-16",
+  "timezone": "JST",
+  "status": {
+    "ornith": "complete",
+    "deepseek_q2": "partial (Quality 15 scored questions; MMLU Q1 transport error; later items not run)",
+    "deepseek_iq1": "downloaded, not evaluated"
+  },
+  "models": {
+    "ornith": {
+      "served_name": "ornith-1.5-35b-a3b-nvfp4",
+      "backend": "vLLM"
+    },
+    "deepseek_q2": {
+      "file_family": "DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL",
+      "source": "Unsloth GGUF",
+      "backend": "llama.cpp llama-server",
+      "context_listed": 32768,
+      "thinking_flag": "thinking/chat (standard thinking_mode flag returned HTTP 500)"
+    }
+  },
+  "harness": {
+    "sparkdash_commit": "0bd535db7fa4fb1cd207dafbbc86e33447f7bce4",
+    "sparkdash_suite": "v1",
+    "sparkdash_scoring": "v2",
+    "tool_eval_bench_commit": "6d2790b67bab8b68b3d08708650617098991d667",
+    "tool_eval_bench_version": "3.3.1.dev1+g6d2790b67",
+    "autonomy_agent_bench_base": "48f84734897a87067929607005f7e03b979430ac",
+    "autonomy_adapter": "local branch eval-20261216 commit 4bca48d in an evaluation-only git area; not pushed"
+  },
+  "settings": {
+    "concurrency": 1,
+    "request_timeout_s": 900,
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 1234,
+    "quality_questions": 21,
+    "quality_think_max_tokens": 768,
+    "quality_nothink_max_tokens": 256,
+    "aab_max_turns": 14,
+    "aab_max_output_tokens_per_request": 1536,
+    "grade_parallel_jobs_max": 4,
+    "tool_eval_scenarios": [
+      "TC-01",
+      "TC-02",
+      "TC-03"
+    ],
+    "tool_eval_max_turns": 3
+  },
+  "raw_sha256": {
+    "ornith-20261216": {
+      "quality-summary.json": "a86bf82f2c089ddea74cf2994285901d976686d0acbfef0d0b376184c15d2fc5",
+      "sparkdash.jsonl": "63e1d0bb5a9d8183539fa5322228771060b40cc7a59f1c1be3c3b3666dade724",
+      "sparkdash-settings.json": "4731436c6a51a464fd7d8515b50c20b11afa77a5491b42aea948af342f2bb9a4",
+      "tool-eval.json": "85e975ee862f21d68c933166e69bc5b4b08ff52a1f026969bfca9ac1a23a3ae4",
+      "aab-status.jsonl": "71f55987cfc4ab354c576ffba9d05d3388d70c85fc78ebe90c76b7f6dfe8b131",
+      "aab-agent-settings-ALG-001.json": "3851d2e014a063f665cc81be875f50e9e11fe843786164d7575ab8164f4a5137",
+      "aab-agent-settings-INT-001.json": "351383c196bc7560a32bd3fd34407c0627c42f6f4d575b174cefd8efb1192bb1",
+      "aab-agent-settings-ALG-002.json": "56ed6eeba1b89313830c9f13591950f228b96b4af8fe8bab3f2b4978b59026d0",
+      "aab-agent-settings-FEAT-001.json": "d754b7ca4cb883264a65c2a3ec9baa6113238ce844bef354a85b441be505fc1c"
+    },
+    "deepseek-20261216-compat": {
+      "quality-summary.json": "3c45f84be1aeabd0ed8968886afd02e4aa22af0b48e0939b85c94423cda6ec7a",
+      "sparkdash.jsonl": "5866235ee378fe22b59385df50613fd6a855538695090babfc6ded8becdeb291",
+      "sparkdash-settings.json": "eddac427c484f4704a68ef8db7ac85f40792c722494bb0779080fbc56d77be65"
+    },
+    "deepseek-20261216": {
+      "quality-summary.json": "096fe36d6814b5a4ee77eade0d17c7857ae80b2d8d3960c38a7a04b8d69d4508",
+      "sparkdash.jsonl": "99935d1c7cef3117b697e880cce6b2970d7a0fa2c820c72a497d4f3456e5bb9a",
+      "sparkdash-settings.json": "eddac427c484f4704a68ef8db7ac85f40792c722494bb0779080fbc56d77be65"
+    }
+  }
+}
