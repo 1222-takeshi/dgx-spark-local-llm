@@ -38,6 +38,7 @@ console.log(JSON.stringify({
   homeMode: fs.statSync(home).mode & 0o777, keyMatches: token === ${JSON.stringify(dummyKey)},
   keyOnArgv: args.some(arg => arg.includes(token)),
   keyInEnv: Object.values(env).some(value => value.includes(token)),
+  stdin: env.DUMMY_STDIN ? fs.readFileSync(0, 'utf8') : null,
   isolated: file === path.join(env.XDG_CONFIG_HOME, 'opencode', 'opencode.json')
     && env.OPENCODE_CONFIG_DIR === path.dirname(file)
     && [env.XDG_CONFIG_HOME, env.XDG_DATA_HOME, env.XDG_STATE_HOME, env.XDG_CACHE_HOME]
@@ -106,6 +107,32 @@ test('isolates config, passes arguments through and keeps the key out of argv an
     assert.equal(readFileSync(global, 'utf8'), original);
     assert.deepEqual(readdirSync(runtime), []);
   }
+});
+
+test('hands its own stdin to the CLI unchanged', (t) => {
+  const {spark, env} = fixture(t);
+  writeConfig(spark);
+  writeFileSync(join(spark, 'token'), dummyKey, {mode: 0o600});
+  const input = 'piped prompt\nsecond line\n';
+  const result = spawnSync(wrapper, ['task'], {
+    env: {...env, DUMMY_STDIN: '1'}, input, encoding: 'utf8', timeout: 5000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const [line] = result.stdout.trimEnd().split('\n');
+  assert.equal(JSON.parse(line).stdin, input);
+});
+
+test('does not import Python modules from the working directory', (t) => {
+  const {spark, env} = fixture(t);
+  writeConfig(spark);
+  writeFileSync(join(spark, 'token'), dummyKey, {mode: 0o600});
+  const project = mkdtempSync(join(tmpdir(), 'spark-opencode-project-'));
+  t.after(() => rmSync(project, {recursive: true, force: true}));
+  const marker = join(project, 'hijacked');
+  writeFileSync(join(project, 'json.py'), `open(${JSON.stringify(marker)}, 'w').close()\nraise SystemExit(99)\n`);
+  const result = spawnSync(wrapper, ['task'], {cwd: project, env, encoding: 'utf8', timeout: 5000});
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readdirSync(project), ['json.py']);
 });
 
 test('fails before starting OpenCode when Spark config or token is missing', (t) => {
