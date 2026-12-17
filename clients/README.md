@@ -1,6 +1,6 @@
 # Spark のローカル LLM を各クライアントから使う
 
-Claude Code・Codex から、Spark の常駐モデルを作業者として呼ぶための設定とラッパー。
+Claude Code・Codex・OpenCode から、Spark の常駐モデルを作業者として呼ぶための設定とラッパー。
 役割分担と使ってよい範囲は [local-llm-policy.md](../docs/local-llm-policy.md) に従う。
 
 ```
@@ -22,7 +22,7 @@ Claude Code・Codex から、Spark の常駐モデルを作業者として呼ぶ
 
    作業者に読ませたくないディレクトリ（ベンチマークの非公開データなど）は `SPARK_LLM_DENY_READ=/path/a:/path/b` で追加する。
 
-2. この PC 用の API key を発行する。key は PC ごとに分け、`~/.config/spark-llm/token`（権限 600）にだけ置く。
+2. この PC 用の API key を発行する。key は PC ごとに分け、この PC での恒久的な保管先は `~/.config/spark-llm/token`（権限 600）だけにする。
    画面・コマンド引数・repo・ログに出さない。発行は次の流れで、本人が端末で行う。
    - この PC で `openssl rand -hex 32` を生成して token ファイルへ書く。
    - SSH の標準入力で Spark の `~/.config/ornith-gate/keys.map` へ、コメント（PC 名と日時）と次の 3 行を追記する。
@@ -67,6 +67,17 @@ clients/bin/spark-codex -C <dir> -s workspace-write -o last.txt "<brief>"
 - vLLM が受け付けない hosted `web_search` と multi-agent 用ツールは無効にしている。
 - key は環境変数（`env_key`）で渡し、コマンド引数には載せない。
 - 実測で 1 件あたり約 140 秒、入力 tokens が Claude Code の数十倍だった。短い作業は `spark-claude` を優先する。
+
+## OpenCode: `clients/bin/spark-opencode`
+
+```sh
+clients/bin/spark-opencode --format json "<brief>"
+```
+
+- PATH 上の `opencode run --standalone` を使う。ユーザー設定とセッションの保存先を一時ディレクトリに分離し、プロジェクト設定の読み込みを無効にする指定で起動する。一時ディレクトリは終了時に消す。
+- `~/.config/spark-llm/{env,token}` を使い、`/v1/chat/completions` に接続する。key は一時的な `opencode.json`（権限 600）で渡し、引数には載せない。CLI のログは無効にし、標準出力・標準エラーに key が含まれる場合は伏せ字にする。接続先やログ設定を変える CLI オプションはラッパーで拒否する。
+- OpenCode の `read` / `edit` に Spark の設定ディレクトリ・`~/.ssh`・`SPARK_LLM_DENY_READ` の拒否ルールを渡す。この制限はツール単位で、シェルコマンドなどを経由したファイルアクセスには及ばない。
+- 実測はオーナーによる各 PC 用の key 設定後に行う。
 
 ## Cursor: `clients/mcp/spark-mcp.mjs`
 
