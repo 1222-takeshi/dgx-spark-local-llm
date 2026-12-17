@@ -7,9 +7,13 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/spark-env.sh"
 spark_load_env
 
-# Read the script on fd 3 so OpenCode still receives the caller's stdin.
-exec python3 /dev/fd/3 "$SPARK_BASE_URL" "$SPARK_MODEL" "$SPARK_TOKEN_FILE" \
-  "$SPARK_CONFIG_DIR" "$SPARK_DENY_READ" "$@" 3<<'PY'
+# The supervisor is passed with `python3 -c` rather than on stdin or /dev/fd/N:
+# stdin stays the caller's own (OpenCode inherits it unchanged), and no /dev/fd
+# path is opened, which did not run the script under macOS bash 3.2.
+# `-I` keeps the current directory off sys.path, so a project's json.py or
+# signal.py cannot replace the standard library inside the process that holds the key.
+# `read -d ''` fails at EOF by design, hence `|| true` under `set -e`.
+IFS= read -r -d '' supervisor <<'PY' || true
 import json
 import os
 import signal
@@ -43,7 +47,8 @@ stop_signal = None
 def signal_child(signum):
     try:
         os.killpg(child.pid, signum)
-    except ProcessLookupError:
+    except (ProcessLookupError, PermissionError):
+        # PermissionError: macOS refuses to signal a group whose leader is an unreaped zombie.
         pass
 
 
@@ -134,3 +139,6 @@ if stop_signal is not None:
     sys.exit(128 + stop_signal)
 sys.exit(status if status >= 0 else 128 - status)
 PY
+
+exec python3 -I -c "$supervisor" "$SPARK_BASE_URL" "$SPARK_MODEL" "$SPARK_TOKEN_FILE" \
+  "$SPARK_CONFIG_DIR" "$SPARK_DENY_READ" "$@"
