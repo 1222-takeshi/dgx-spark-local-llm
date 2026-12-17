@@ -1,0 +1,526 @@
+{
+ "ornith": {
+  "quality": {
+   "overallPct": 61.9,
+   "passed": 13,
+   "scored": 21,
+   "total": 21,
+   "hitMaxTokens": 7,
+   "errors": 0,
+   "shared15_passed": 9,
+   "shared15_scored": 15,
+   "categories": {
+    "qa": [
+     3,
+     3,
+     0
+    ],
+    "reason": [
+     3,
+     3,
+     0
+    ],
+    "arith": [
+     0,
+     3,
+     3
+    ],
+    "track": [
+     0,
+     3,
+     3
+    ],
+    "gsm8k": [
+     3,
+     3,
+     0
+    ],
+    "mmlu": [
+     2,
+     3,
+     1
+    ],
+    "follow": [
+     2,
+     3,
+     0
+    ]
+   }
+  },
+  "decode": {
+   "prompt_tokens": 35,
+   "completion_tokens": 64,
+   "ttft_s": 0.225,
+   "client_tok_s": 110.86
+  },
+  "prefill": {
+   "prompt_tokens": 145,
+   "completion_tokens": 1,
+   "ttft_s": 0.155,
+   "client_tok_s": 936.5
+  },
+  "tool_eval": {
+   "final_score": 100,
+   "points": "6/6",
+   "deployability": 96,
+   "responsiveness": 87,
+   "statuses": [
+    "pass",
+    "pass",
+    "pass"
+   ]
+  }
+ },
+ "ds2": {
+  "quality": {
+   "overallPct": 100,
+   "passed": 15,
+   "scored": 15,
+   "total": 16,
+   "hitMaxTokens": 0,
+   "errors": 1,
+   "shared15_passed": 15,
+   "shared15_scored": 15,
+   "categories": {
+    "qa": [
+     3,
+     3,
+     0
+    ],
+    "reason": [
+     3,
+     3,
+     0
+    ],
+    "arith": [
+     3,
+     3,
+     0
+    ],
+    "track": [
+     3,
+     3,
+     0
+    ],
+    "gsm8k": [
+     3,
+     3,
+     0
+    ],
+    "mmlu": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "concurrency": {
+   "gen_max_tokens": 256,
+   "levels": {
+    "1": {
+     "n": 1,
+     "ok": 1,
+     "total_tokens": 256,
+     "wall_s": 93.55,
+     "agg_tok_s": 2.7,
+     "per_req_decode_tok_s_avg": 3.9,
+     "max_ttft_s": 28.86,
+     "prompt_tokens": 57
+    },
+    "2": {
+     "n": 2,
+     "ok": 2,
+     "total_tokens": 512,
+     "wall_s": 102.41,
+     "agg_tok_s": 5.0,
+     "per_req_decode_tok_s_avg": 3.1,
+     "max_ttft_s": 20.01,
+     "prompt_tokens": 57
+    },
+    "4": {
+     "n": 4,
+     "ok": 4,
+     "total_tokens": 1024,
+     "wall_s": 180.03,
+     "agg_tok_s": 5.7,
+     "per_req_decode_tok_s_avg": 2.3,
+     "max_ttft_s": 69.33,
+     "prompt_tokens": 57
+    },
+    "8": {
+     "n": 8,
+     "ok": 8,
+     "total_tokens": 2048,
+     "wall_s": 294.38,
+     "agg_tok_s": 7.0,
+     "per_req_decode_tok_s_avg": 2.2,
+     "max_ttft_s": 183.36,
+     "prompt_tokens": 57
+    }
+   }
+  }
+ },
+ "ds1": {
+  "quality": {
+   "overallPct": 90.5,
+   "passed": 19,
+   "scored": 21,
+   "total": 21,
+   "hitMaxTokens": 1,
+   "errors": 0,
+   "shared15_passed": 15,
+   "shared15_scored": 15,
+   "categories": {
+    "qa": [
+     3,
+     3,
+     0
+    ],
+    "reason": [
+     3,
+     3,
+     0
+    ],
+    "arith": [
+     3,
+     3,
+     0
+    ],
+    "track": [
+     3,
+     3,
+     0
+    ],
+    "gsm8k": [
+     3,
+     3,
+     0
+    ],
+    "mmlu": [
+     2,
+     3,
+     1
+    ],
+    "follow": [
+     2,
+     3,
+     0
+    ]
+   }
+  },
+  "decode": {
+   "prompt_tokens": 25,
+   "completion_tokens": 64,
+   "ttft_s": 0.949,
+   "client_tok_s": 8.95,
+   "server_tok_s": 8.94
+  },
+  "prefill": {
+   "prompt_tokens": 133,
+   "completion_tokens": 1,
+   "ttft_s": 3.33,
+   "client_tok_s": 39.9,
+   "server_tok_s": 41.24
+  },
+  "tool_eval": {
+   "final_score": 100,
+   "points": "6/6",
+   "deployability": 72,
+   "responsiveness": 5,
+   "statuses": [
+    "pass",
+    "pass",
+    "pass"
+   ]
+  },
+  "concurrency": {
+   "gen_max_tokens": 256,
+   "levels": {
+    "1": {
+     "n": 1,
+     "ok": 1,
+     "total_tokens": 256,
+     "wall_s": 31.99,
+     "agg_tok_s": 8.0,
+     "per_req_decode_tok_s_avg": 8.9,
+     "max_ttft_s": 3.28,
+     "prompt_tokens": 57
+    },
+    "2": {
+     "n": 2,
+     "ok": 2,
+     "total_tokens": 512,
+     "wall_s": 37.91,
+     "agg_tok_s": 13.5,
+     "per_req_decode_tok_s_avg": 7.1,
+     "max_ttft_s": 2.65,
+     "prompt_tokens": 57
+    },
+    "4": {
+     "n": 4,
+     "ok": 4,
+     "total_tokens": 1024,
+     "wall_s": 53.82,
+     "agg_tok_s": 19.0,
+     "per_req_decode_tok_s_avg": 5.3,
+     "max_ttft_s": 5.79,
+     "prompt_tokens": 57
+    },
+    "8": {
+     "n": 8,
+     "ok": 8,
+     "total_tokens": 2048,
+     "wall_s": 96.96,
+     "agg_tok_s": 21.1,
+     "per_req_decode_tok_s_avg": 5.5,
+     "max_ttft_s": 50.36,
+     "prompt_tokens": 57
+    }
+   }
+  }
+ },
+ "qwen4": {
+  "quality": {
+   "overallPct": 66.7,
+   "passed": 14,
+   "scored": 21,
+   "total": 21,
+   "hitMaxTokens": 6,
+   "errors": 0,
+   "shared15_passed": 11,
+   "shared15_scored": 15,
+   "categories": {
+    "qa": [
+     3,
+     3,
+     0
+    ],
+    "reason": [
+     3,
+     3,
+     0
+    ],
+    "arith": [
+     2,
+     3,
+     1
+    ],
+    "track": [
+     0,
+     3,
+     3
+    ],
+    "gsm8k": [
+     3,
+     3,
+     0
+    ],
+    "mmlu": [
+     1,
+     3,
+     2
+    ],
+    "follow": [
+     2,
+     3,
+     0
+    ]
+   }
+  },
+  "decode": {
+   "prompt_tokens": 46,
+   "completion_tokens": 64,
+   "ttft_s": 0.133,
+   "client_tok_s": 53.11
+  },
+  "prefill": {
+   "prompt_tokens": 156,
+   "completion_tokens": 1,
+   "ttft_s": 0.152,
+   "client_tok_s": 1028.3
+  },
+  "tool_eval": {
+   "final_score": 100,
+   "points": "6/6",
+   "deployability": 91,
+   "responsiveness": 69,
+   "statuses": [
+    "pass",
+    "pass",
+    "pass"
+   ]
+  },
+  "concurrency": {
+   "gen_max_tokens": 256,
+   "levels": {
+    "1": {
+     "n": 1,
+     "ok": 1,
+     "total_tokens": 256,
+     "wall_s": 9.42,
+     "agg_tok_s": 27.2,
+     "per_req_decode_tok_s_avg": 27.7,
+     "max_ttft_s": 0.2,
+     "prompt_tokens": 75
+    },
+    "2": {
+     "n": 2,
+     "ok": 2,
+     "total_tokens": 512,
+     "wall_s": 10.39,
+     "agg_tok_s": 49.3,
+     "per_req_decode_tok_s_avg": 25.6,
+     "max_ttft_s": 0.21,
+     "prompt_tokens": 75
+    },
+    "4": {
+     "n": 4,
+     "ok": 4,
+     "total_tokens": 1024,
+     "wall_s": 12.68,
+     "agg_tok_s": 80.8,
+     "per_req_decode_tok_s_avg": 21.2,
+     "max_ttft_s": 0.3,
+     "prompt_tokens": 75
+    },
+    "8": {
+     "n": 8,
+     "ok": 8,
+     "total_tokens": 2048,
+     "wall_s": 15.32,
+     "agg_tok_s": 133.7,
+     "per_req_decode_tok_s_avg": 17.6,
+     "max_ttft_s": 0.38,
+     "prompt_tokens": 75
+    }
+   }
+  }
+ },
+ "qwen38flash": {
+  "quality": {
+   "overallPct": 66.7,
+   "passed": 14,
+   "scored": 21,
+   "total": 21,
+   "hitMaxTokens": 7,
+   "errors": 0,
+   "shared15_passed": 11,
+   "shared15_scored": 15,
+   "categories": {
+    "qa": [
+     3,
+     3,
+     0
+    ],
+    "reason": [
+     3,
+     3,
+     0
+    ],
+    "arith": [
+     2,
+     3,
+     1
+    ],
+    "track": [
+     0,
+     3,
+     3
+    ],
+    "gsm8k": [
+     3,
+     3,
+     0
+    ],
+    "mmlu": [
+     0,
+     3,
+     3
+    ],
+    "follow": [
+     3,
+     3,
+     0
+    ]
+   }
+  },
+  "decode": {
+   "prompt_tokens": 35,
+   "completion_tokens": 64,
+   "ttft_s": 0.157,
+   "client_tok_s": 86.02
+  },
+  "prefill": {
+   "prompt_tokens": 145,
+   "completion_tokens": 1,
+   "ttft_s": 0.225,
+   "client_tok_s": 645.7
+  },
+  "tool_eval": {
+   "final_score": 100,
+   "points": "6/6",
+   "deployability": 88,
+   "responsiveness": 59,
+   "statuses": [
+    "pass",
+    "pass",
+    "pass"
+   ]
+  },
+  "concurrency": {
+   "gen_max_tokens": 256,
+   "levels": {
+    "1": {
+     "n": 1,
+     "ok": 1,
+     "total_tokens": 256,
+     "wall_s": 7.37,
+     "agg_tok_s": 34.7,
+     "per_req_decode_tok_s_avg": 35.5,
+     "max_ttft_s": 0.18,
+     "prompt_tokens": 64
+    },
+    "2": {
+     "n": 2,
+     "ok": 2,
+     "total_tokens": 512,
+     "wall_s": 9.14,
+     "agg_tok_s": 56.0,
+     "per_req_decode_tok_s_avg": 29.4,
+     "max_ttft_s": 0.2,
+     "prompt_tokens": 64
+    },
+    "4": {
+     "n": 4,
+     "ok": 4,
+     "total_tokens": 1024,
+     "wall_s": 10.57,
+     "agg_tok_s": 96.9,
+     "per_req_decode_tok_s_avg": 25.5,
+     "max_ttft_s": 0.26,
+     "prompt_tokens": 64
+    },
+    "5": {
+     "n": 5,
+     "ok": 5,
+     "total_tokens": 1280,
+     "wall_s": 12.32,
+     "agg_tok_s": 103.9,
+     "per_req_decode_tok_s_avg": 21.7,
+     "max_ttft_s": 0.31,
+     "prompt_tokens": 64
+    },
+    "8": {
+     "n": 8,
+     "ok": 8,
+     "total_tokens": 2048,
+     "wall_s": 21.11,
+     "agg_tok_s": 97.0,
+     "per_req_decode_tok_s_avg": 24.7,
+     "max_ttft_s": 11.12,
+     "prompt_tokens": 64
+    }
+   }
+  }
+ }
+}
