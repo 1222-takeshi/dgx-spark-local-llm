@@ -38,7 +38,8 @@ function validBase(s){
  const port=ci>=0?rest.slice(ci+1):'';
  if(!host.length)return false;
  for(const ch of host) if(!isHostChar(ch))return false;
- if(port.length){ for(const ch of port) if(ch<'0'||ch>'9')return false; }
+ if(ci>=0&&!port.length)return false;  // "host:" (empty port) is rejected like spark-env.sh
+ for(const ch of port) if(ch<'0'||ch>'9')return false;
  return true;
 }
 export function loadConfig(dir){
