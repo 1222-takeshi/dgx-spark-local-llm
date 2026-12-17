@@ -74,9 +74,9 @@ else process.exitCode = Number(env.DUMMY_STATUS || 0);
   };
 }
 
-function writeConfig(spark) {
+function writeConfig(spark, denyRead = '/private/example') {
   writeFileSync(join(spark, 'env'),
-    'SPARK_LLM_BASE_URL=http://spark.invalid\nSPARK_LLM_MODEL=local/model\nSPARK_LLM_DENY_READ=/private/example\n',
+    'SPARK_LLM_BASE_URL=http://spark.invalid\nSPARK_LLM_MODEL=local/model\nSPARK_LLM_DENY_READ=' + denyRead + '\n',
     {mode: 0o600});
 }
 
@@ -180,6 +180,45 @@ test('fails before creating settings when Spark config or token is missing', (t)
     assert.match(result.stderr, new RegExp('missing.*spark-llm/' + name));
     assert.deepEqual(readdirSync(runtime), []);
     if (name === 'env') writeConfig(spark);
+  }
+});
+
+test('expands every colon-separated deny path and skips empty segments', (t) => {
+  const {spark, env} = fixture(t);
+  writeConfig(spark, '/private/one::/private/two:/private/three:');
+  writeFileSync(join(spark, 'token'), dummyKey + '\n', {mode: 0o600});
+  const result = spawnSync(wrapper, ['task'], {env, encoding: 'utf8', timeout: 5000});
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(!result.stdout.includes(dummyKey));
+  assert.ok(!result.stderr.includes(dummyKey));
+  const seen = JSON.parse(result.stdout.trimEnd());
+  const denied = [
+    spark, join(env.HOME, '.ssh'),
+    '/private/one', '/private/two', '/private/three',
+  ];
+  const expected = denied.flatMap(path => [
+    'Read(/' + path + '/**)', 'Edit(/' + path + '/**)',
+  ]);
+  assert.deepEqual(seen.settings.permissions.deny, expected);
+});
+
+test('a single deny path is expanded once and an empty list adds none', (t) => {
+  for (const [denyRead, extra] of [[
+    '/private/only', ['/private/only'],
+  ], [
+    '', [],
+  ]]) {
+    const {spark, env} = fixture(t);
+    writeConfig(spark, denyRead);
+    writeFileSync(join(spark, 'token'), dummyKey + '\n', {mode: 0o600});
+    const result = spawnSync(wrapper, ['task'], {env, encoding: 'utf8', timeout: 5000});
+    assert.equal(result.status, 0, result.stderr);
+    const seen = JSON.parse(result.stdout.trimEnd());
+    const denied = [spark, join(env.HOME, '.ssh'), ...extra];
+    const expected = denied.flatMap(path => [
+      'Read(/' + path + '/**)', 'Edit(/' + path + '/**)',
+    ]);
+    assert.deepEqual(seen.settings.permissions.deny, expected, denyRead);
   }
 });
 
