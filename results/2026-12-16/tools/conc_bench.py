@@ -46,4 +46,3 @@ for n in levels:
        "prompt_tokens":ok[0]["prompt_tokens"]}
     results["levels"][n]=d;print(json.dumps(d),flush=True)
 json.dump(results,open(out,"w"),indent=1)
-

@@ -35,4 +35,3 @@ for arg in sys.argv[2:]:
     res[label]=m
 json.dump(res,open(out,"w"),indent=1,ensure_ascii=False)
 print(json.dumps(res,ensure_ascii=False)[:3000])
-
