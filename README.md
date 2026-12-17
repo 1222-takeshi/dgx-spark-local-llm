@@ -16,6 +16,8 @@ Evaluation results, operating guidelines, and reproducible benchmarks for local 
 
 Basics used six categories of 25 questions each. Long context used four cases at nominal 32K and 128K input lengths. Coding used 60 LiveCodeBench problems with generation limits of 4,096 tokens (thinking off) and 16,384 tokens (thinking on). [October results](results/RESULTS.md), [December results](results/2026-12-17/README.md)
 
+### Operating guidance
+
 - **Keep T0 orchestration in the cloud.** Use cloud models for difficult design work and problem solving.
 - Run one model per system and keep at least 15% of total memory free.
 - See the [benchmark results](results/RESULTS.md) and [operating guidelines](docs/operations.md).
@@ -55,6 +57,6 @@ On 2026-12-17, we moved Gemma and Nemotron from the current comparison to this a
 | Gemma-4-26B-A4B | Drafting with thinking off (T2) | 1 | 52.7% | 93 | 32K and 64K, 1/2 each | 37 / 24 | ≈30 / ≈195 tok/s |
 | Nemotron-3.5-Lightning 30B | Fast information gathering and formatting (T2) | 1 | 81.3% | 88 | 4/4 (about 160K tokens) | 29 / 25 | ≈94 / ≈290 tok/s |
 
-[October benchmark results](results/RESULTS.md)
+[Scoring notes, including Gemma truncations](results/RESULTS.md#採点の補足)
 
 - See the [2026-10-18 evaluation of Nemotron Bolt and Flash Next FP4 QAD](results/2026-10-18/README.md) for measurement conditions, API limitations, and the reproduction manifest.

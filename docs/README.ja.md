@@ -16,6 +16,8 @@ NVIDIA DGX Spark（GB10・128GB 統合メモリ）**1 台**または **2 台構�
 
 基礎は 6 カテゴリ各 25 問。長文脈は入力の目標長が 32K と 128K の計 4 件。コーディングは LiveCodeBench の 60 問で、生成上限は思考なしで 4,096 トークン、思考ありで 16,384 トークン。 [10 月の結果](../results/RESULTS.md)、[12 月の結果](../results/2026-12-17/README.md)
 
+### 運用の目安
+
 - **ローカルに T0（難問の司令塔）は置かない。** 難しい設計・難問はクラウドへ回す。
 - 1 台に載せるのは 1 モデルだけ（メモリ）。空きメモリは総量の 15% 以上を残す。
 - 詳細: [results/RESULTS.md](../results/RESULTS.md)、運用方針: [docs/operations.md](operations.md)
@@ -55,6 +57,6 @@ NVIDIA DGX Spark（GB10・128GB 統合メモリ）**1 台**または **2 台構�
 | Gemma-4-26B-A4B | 思考なしの下書き（T2） | 1 | 52.7% | 93 | 32K・64K で各 1/2 | 37 / 24 | ≈30 / ≈195 tok/s |
 | Nemotron-3.5-Lightning 30B | 速い収集・整形（T2） | 1 | 81.3% | 88 | 4/4（約 16 万トークン） | 29 / 25 | ≈94 / ≈290 tok/s |
 
-[10 月の計測結果](../results/RESULTS.md)
+[採点の補足（Gemma の打ち切りを含む）](../results/RESULTS.md#採点の補足)
 
 - 追加評価（2026-10-18）: [Nemotron Bolt / Flash Next FP4 QAD](../results/2026-10-18/README.md)（実測条件・API制約・再現manifest）。

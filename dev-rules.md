@@ -3,7 +3,7 @@
 - 1 台で同時に動かすモデルは 1 つにする。同時実行数はサーバーの上限、メモリの余力、実測速度を踏まえて決める。[運用方針](docs/operations.md)
 - 推論サーバーは localhost で待ち受け、インターネットに公開しない。[起動スクリプトの方針](scripts/spark/README.md)
 - キーは PC ごとに発行し、各 PC のユーザー領域に権限 600 で保管する。鍵やトークンをリポジトリ、ログ、Issue、作業指示に書かない。[アクセスと秘密情報](docs/local-llm-policy.md#アクセスと秘密情報)
-- 測定の日付・モデル・構成・条件を `results/` に残す。比較では入力と採点をそろえ、条件の違いを明記する。[数字の扱い](CONTRIBUTING.md#数字の扱い)
-- 現行モデル比較表の掲載条件と同期方法は [AGENTS.md](AGENTS.md#current-model-comparison-tables) に従う。
+- 比較では入力と採点をそろえる。`results/` のベンチマーク記録に、測定の日付・モデル・構成・条件と、条件の違いがあればその内容を記載する。[数字の扱い](CONTRIBUTING.md#数字の扱い)
+- このリポジトリの現行モデル比較表は [AGENTS.md の掲載ルール](https://github.com/1222-takeshi/dgx-spark-local-llm/blob/main/AGENTS.md) に従い、列ごとに分母と評価条件を統一する。
 - 変更は Issue を起点にブランチで進め、検査とレビューを経て小さな PR にまとめる。[変更手順](CONTRIBUTING.md#変更手順)
 - リポジトリではホスト名・ユーザー名・絶対パスをプレースホルダーで表す。公開前に秘密情報、禁止文字列、リンク切れを確認する。[公開の前提](CONTRIBUTING.md#公開の前提)
