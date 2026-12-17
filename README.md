@@ -12,16 +12,13 @@ Evaluation results, operating guidelines, and reproducible benchmarks for local 
 |---|---|---|---|---|---|---|
 | Ornith-1.5-35B-A3B | **Default always-on model** (T1) | 94.7% | 93 | 4/4 | 28 / 33 | ≈97 / ≈345 tok/s |
 | Qwen3.8-27B | Coding-focused T1 | 94.0% | 94 | 4/4 | 30 / 39 (40K thinking yielded 46) | ≈78–123 / ≈322 tok/s |
-| Gemma-4-26B-A4B | Drafting with thinking off (T2) | 52.7%※ | 93 | 32K and 64K, 1/2 each | 37 / 24 | ≈30 / ≈195 tok/s |
-| Nemotron-3.5-Lightning 30B | Fast information gathering and formatting (T2) | 81.3% | 88 | 4/4 | 29 / 25 | ≈94 / ≈290 tok/s |
 | DeepSeek-V4.1-Flash-1214 (EXL3, 2-node) | Long context and coding | 96.7% | 92 | 4/4 | 35 / 50 | 126.2–127.4 / 190.7–193.4 tok/s |
 
-※ Responses truncated at the output limit count against Gemma's score. The 27B model's score of 46 includes passes from rerunning the 20 truncated problems with a 40K limit. The other thinking runs used a 16K limit. For reference, cloud models Sonnet 5.5 and Haiku 5.5 passed 55 and 54 of the 60 coding problems, respectively.
+The 27B model's score of 46 includes passes from rerunning the 20 truncated problems with a 40K limit. The other thinking runs used a 16K limit. For reference, cloud models Sonnet 5.5 and Haiku 5.5 passed 55 and 54 of the 60 coding problems, respectively.
 
 - **Keep T0 orchestration in the cloud.** Use cloud models for difficult design work and problem solving.
 - Run one model per system and keep at least 15% of total memory free.
 - See the [benchmark results](results/RESULTS.md) and [operating guidelines](docs/operations.md).
-- See the [2026-10-18 evaluation of Nemotron Bolt and Flash Next FP4 QAD](results/2026-10-18/README.md) for measurement conditions, API limitations, and the reproduction manifest.
 - See the [DeepSeek benchmark results and conditions](results/2026-12-17/README.md).
 
 ## Repository Layout
@@ -49,3 +46,16 @@ Evaluation results, operating guidelines, and reproducible benchmarks for local 
 - [x] Code and documentation are licensed under [Apache-2.0](LICENSE).
 - [x] Unverified external information is attributed and marked as unverified.
 - [ ] Some commits from 2026-10-20 or earlier use regular email addresses. The owner approved keeping the history as-is. Use a GitHub noreply address for future commits.
+
+## Archived models
+
+On 2026-12-17, we moved Gemma and Nemotron from the current comparison to this archive.
+
+| Model | Role | Basics | Tool Eval | Long context | Coding (thinking off / 16K thinking) | Decode speed (1 request / 8 combined) |
+|---|---|---|---|---|---|---|
+| Gemma-4-26B-A4B | Drafting with thinking off (T2) | 52.7%※ | 93 | 32K and 64K, 1/2 each | 37 / 24 | ≈30 / ≈195 tok/s |
+| Nemotron-3.5-Lightning 30B | Fast information gathering and formatting (T2) | 81.3% | 88 | 4/4 | 29 / 25 | ≈94 / ≈290 tok/s |
+
+※ Responses truncated at the output limit count against Gemma's score.
+
+- See the [2026-10-18 evaluation of Nemotron Bolt and Flash Next FP4 QAD](results/2026-10-18/README.md) for measurement conditions, API limitations, and the reproduction manifest.
