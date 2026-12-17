@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {
   copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync,
-  utimesSync, writeFileSync,
+  symlinkSync, utimesSync, writeFileSync,
 } from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -128,8 +128,13 @@ test('missing source fails without writing the destination', (t) => {
   const fakeScript = join(fakeRepo, 'scripts', 'install-dev-rules.mjs');
   mkdirSync(join(fakeRepo, 'scripts'), {recursive: true});
   copyFileSync(installer, fakeScript);
+  // Invoke through a symlinked directory (like /var -> /private/var on macOS)
+  // so main-module detection must resolve real paths on every platform.
+  const linkedRepo = join(dir, 'repo-link');
+  symlinkSync(fakeRepo, linkedRepo, 'dir');
+  const linkedScript = join(linkedRepo, 'scripts', 'install-dev-rules.mjs');
   const dest = join(dir, 'CLAUDE.md');
-  const result = run([dest], {script: fakeScript});
+  const result = run([dest], {script: linkedScript});
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /missing source/);
   assert.equal(existsSync(dest), false);
