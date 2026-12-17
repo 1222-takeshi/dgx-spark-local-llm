@@ -1,13 +1,14 @@
 // Self-tests for scripts/ci/check-links.mjs.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {spawnSync,execFileSync} from 'node:child_process';
+import {spawnSync} from 'node:child_process';
 import {mkdtempSync,writeFileSync,mkdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 import {extractLinks,checkFile} from './check-links.mjs';
+import {isolatedGit} from './isolated-git.mjs';
 
 const script=fileURLToPath(new URL('./check-links.mjs',import.meta.url));
 const TICK='`';
@@ -131,7 +132,9 @@ test('checkFile ignores links inside code',(t)=>{
 
 function makeRepo(t,files){
  const dir=makeDir(t);
- const git=(...args)=>execFileSync('git',['-C',dir,...args],{stdio:'pipe'});
+ const iso=isolatedGit();
+ t.after(iso.cleanup);
+ const git=(...args)=>iso.git(dir,...args);
  git('init','-q');
  put(dir,files);
  git('add','-A');
