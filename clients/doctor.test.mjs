@@ -255,11 +255,19 @@ test('wrong token mode CLI exits 2 and never prints the token',async(t)=>{
 });
 
 test('loadConfig rejects malformed base URLs without contacting anything',(t)=>{
- for(const base of ['http://','http://:18888','http://ho_st:18888','http://spark.invalid:abc']){
+ for(const base of ['http://','http://:18888','http://ho_st:18888','http://spark.invalid:abc','http://spark.invalid:','https://spark.invalid:','http://spark.invalid:18888:1']){
   const d=cfgDir('SPARK_LLM_BASE_URL='+base+'\n',TOKEN);
   t.after(()=>rmSync(d,{recursive:true,force:true}));
   assert.throws(()=>loadConfig(d),err=>
    /invalid SPARK_LLM_BASE_URL/.test(err.message)&&!err.message.includes(TOKEN),base);
+ }
+});
+
+test('loadConfig accepts the base URL forms spark-env.sh accepts',(t)=>{
+ for(const base of ['http://spark.invalid','https://spark.invalid:18888','http://127.0.0.1:8000']){
+  const d=cfgDir('SPARK_LLM_BASE_URL='+base+'\n',TOKEN);
+  t.after(()=>rmSync(d,{recursive:true,force:true}));
+  assert.equal(loadConfig(d).base_url,base);
  }
 });
 
@@ -276,6 +284,7 @@ test('CLI exits 2 on config and token errors before any connection and never lea
   },/missing .*\/env/],
   ['missing base URL',()=>cfgDir('SPARK_LLM_MODEL=x\n',TOKEN),/SPARK_LLM_BASE_URL/],
   ['invalid base URL scheme',()=>cfgDir('SPARK_LLM_BASE_URL=ftp://spark.invalid\n',TOKEN),/invalid SPARK_LLM_BASE_URL/],
+  ['invalid base URL empty port',()=>cfgDir('SPARK_LLM_BASE_URL=http://spark.invalid:\n',TOKEN),/invalid SPARK_LLM_BASE_URL/],
   ['invalid base URL path',()=>cfgDir('SPARK_LLM_BASE_URL=http://spark.invalid/path\n',TOKEN),/invalid SPARK_LLM_BASE_URL/],
   ['missing token file',()=>{
    const d=cfgDir('SPARK_LLM_BASE_URL=http://spark.invalid\n',TOKEN);
