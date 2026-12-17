@@ -1,6 +1,6 @@
 # dgx-spark-local-llm
 
-NVIDIA DGX Spark（GB10・128GB 統合メモリ）**1 台**で動かすローカル LLM の、評価結果・運用方針・再現用ハーネスをまとめるリポジトリ。
+NVIDIA DGX Spark（GB10・128GB 統合メモリ）**1 台**または **2 台構成**で動かすローカル LLM の、評価結果・運用方針・再現用ハーネスをまとめるリポジトリ。
 
 > 公開・整備中。公開前チェックリストは下記。
 
@@ -19,6 +19,19 @@ NVIDIA DGX Spark（GB10・128GB 統合メモリ）**1 台**で動かすローカ
 - 1 台に載せるのは 1 モデルだけ（メモリ）。空きメモリは総量の 15% 以上を残す。
 - 詳細: [results/RESULTS.md](results/RESULTS.md)、運用方針: [docs/operations.md](docs/operations.md)
 - 追加評価（2026-10-18）: [Nemotron Bolt / Flash Next FP4 QAD](results/2026-10-18/README.md)（実測条件・API制約・再現manifest）。
+
+## 追加評価（2026-12-17、DGX Spark 2 台構成）
+
+DeepSeek Mia（API モデル ID `DeepSeek-V4.1-Flash-1214`、EXL3 量子化）を、DGX Spark 2 台で 1 モデルとして動かし、同時リクエスト 1 件で評価した。API が報告したコンテキスト上限は 1,048,576 トークン。
+
+| 評価 | 条件 | スコア | 所要時間 |
+|---|---|---:|---:|
+| 基礎150問 | 6 分野 × 25 問 | 145/150（96.7%） | 433 秒 |
+| 長文脈4件 | 実入力 36,705〜147,376 トークン | 64/64（100%、全項目一致 4/4 件） | 143 秒 |
+| LiveCodeBench 4K | 思考なし、最大生成 4,096 トークン | 35/60（58.3%） | 1,178 秒 |
+| LiveCodeBench 16K | 思考あり、最大生成 16,384 トークン | 50/60（83.3%） | 4,870 秒 |
+
+LiveCodeBench は同じ固定 60 問で pass@1 を集計した。16K の内訳は `pass` 50 件、`no_code` 8 件、`runtime_error` 1 件、`wrong_answer` 1 件。16K の所要時間は試行の合計で、中断中の待機を除く。[測定条件と採点内訳](results/2026-12-17/README.md)
 
 ## 構成
 
