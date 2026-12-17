@@ -39,8 +39,15 @@ const raw = fs.readFileSync(settingsPath, 'utf8');
 const settings = JSON.parse(raw);
 const key = ${JSON.stringify(dummyKey)};
 if (env.DUMMY_WAIT === 'ignore-term') process.on('SIGTERM', () => {});
+// A grandchild stays in the CLI's process group, like a tool or MCP server the real CLI starts.
+const grandchild = env.DUMMY_GRANDCHILD
+  ? require('node:child_process').spawn('sh',
+      ['-c', env.DUMMY_GRANDCHILD === 'ignore-term' ? 'trap "" TERM; exec sleep 300' : 'exec sleep 300'],
+      {stdio: 'ignore'})
+  : null;
 console.log(JSON.stringify({
   pid: process.pid,
+  grandchildPid: grandchild ? grandchild.pid : null,
   args,
   settings,
   settingsPath,
@@ -310,3 +317,94 @@ for (const {signal, code, mode, fast} of [
     await waitFor(() => readdirSync(runtime).length === 0, 'temporary settings was not removed', 2000);
   });
 }
+
+// The CLI's own children (tools, MCP servers) share its process group and must not outlive the wrapper.
+for (const {mode, grandchild, title} of [
+  {mode: 'wait', grandchild: 'term', title: 'SIGTERM also stops a grandchild of the CLI'},
+  {mode: 'ignore-term', grandchild: 'term', title: 'SIGTERM also stops a grandchild when the CLI ignores SIGTERM'},
+  {mode: 'wait', grandchild: 'ignore-term', title: 'SIGTERM also kills a grandchild that ignores SIGTERM after the CLI has exited'},
+]) {
+  test(title, {timeout: 8000}, async (t) => {
+    const {spark, runtime, env} = fixture(t);
+    writeConfig(spark);
+    writeFileSync(join(spark, 'token'), dummyKey, {mode: 0o600});
+    const child = spawn(wrapper, ['task'], {env: {...env, DUMMY_WAIT: mode, DUMMY_GRANDCHILD: grandchild}});
+    const pids = [];
+    t.after(() => {
+      child.kill('SIGKILL');
+      for (const pid of pids) {
+        try { process.kill(pid, 'SIGKILL'); } catch {}
+      }
+    });
+    const exited = once(child, 'close');
+    let stdout = '';
+    await new Promise((resolve, reject) => {
+      child.stdout.on('data', (chunk) => {
+        stdout += chunk;
+        if (stdout.includes('\n')) resolve();
+      });
+      child.once('error', reject);
+      exited.then(() => reject(new Error('wrapper exited before the dummy CLI started')));
+    });
+    const seen = JSON.parse(stdout.slice(0, stdout.indexOf('\n')));
+    pids.push(seen.pid, seen.grandchildPid);
+    assert.ok(Number.isInteger(seen.grandchildPid));
+    assert.ok(running(seen.grandchildPid), 'the grandchild did not start');
+    assert.equal(readdirSync(runtime).length, 1);
+    child.kill('SIGTERM');
+    assert.deepEqual(await exited, [143, null]);
+    // `sleep 300` would outlive the 2 s limit by minutes, so a short wait proves it was stopped.
+    await waitFor(() => !running(seen.pid), 'dummy CLI is still running', 2000);
+    await waitFor(() => !running(seen.grandchildPid), 'grandchild is still running', 3000);
+    await waitFor(() => readdirSync(runtime).length === 0, 'temporary settings was not removed', 2000);
+  });
+}
+
+// Linux keeps reporting a zombie-only process group as alive. When the wrapper's parent is a subreaper that
+// never reaps (a container without an init), waiting for the group to empty must still end at a deadline.
+test('SIGTERM gives up waiting on a group that only has unreaped zombies', {
+  timeout: 12000, skip: process.platform !== 'linux',
+}, async (t) => {
+  const {spark, runtime, env} = fixture(t);
+  writeConfig(spark);
+  writeFileSync(join(spark, 'token'), dummyKey, {mode: 0o600});
+  const pidFile = join(spark, 'wrapper.pid');
+  const launcher = `
+import ctypes, subprocess, sys
+ctypes.CDLL(None, use_errno=True).prctl(36, 1)  # PR_SET_CHILD_SUBREAPER: adopt orphans, never reap them
+p = subprocess.Popen([sys.argv[1], 'task'])
+open(sys.argv[2], 'w').write(str(p.pid))
+sys.exit(p.wait())
+`;
+  // detached: the launcher leads its own process group, so cleanup can reach a wrapper that hangs.
+  const child = spawn('python3', ['-I', '-c', launcher, wrapper, pidFile], {
+    env: {...env, DUMMY_WAIT: 'wait', DUMMY_GRANDCHILD: 'ignore-term'}, detached: true,
+  });
+  const pids = [];
+  t.after(() => {
+    try { process.kill(-child.pid, 'SIGKILL'); } catch {}
+    for (const pid of pids) {
+      try { process.kill(pid, 'SIGKILL'); } catch {}
+    }
+  });
+  const exited = once(child, 'close');
+  let stdout = '';
+  await new Promise((resolve, reject) => {
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk;
+      if (stdout.includes('\n')) resolve();
+    });
+    child.once('error', reject);
+    exited.then(() => reject(new Error('wrapper exited before the dummy CLI started')));
+  });
+  const seen = JSON.parse(stdout.slice(0, stdout.indexOf('\n')));
+  pids.push(seen.pid, seen.grandchildPid);
+  assert.ok(running(seen.grandchildPid), 'the grandchild did not start');
+  assert.equal(readdirSync(runtime).length, 1);
+  process.kill(Number(readFileSync(pidFile, 'utf8')), 'SIGTERM');
+  const started = Date.now();
+  assert.deepEqual(await exited, [143, null]);
+  // SIGKILL comes at 2 s and the wait ends by 5 s; without a deadline the wrapper would never exit.
+  assert.ok(Date.now() - started < 8000, 'the wrapper waited too long');
+  assert.equal(readdirSync(runtime).length, 0, 'temporary settings was not removed');
+});
