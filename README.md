@@ -1,52 +1,51 @@
 # dgx-spark-local-llm
 
-NVIDIA DGX Spark（GB10・128GB 統合メモリ）**1 台**または **2 台構成**で動かすローカル LLM の、評価結果・運用方針・再現用ハーネスをまとめるリポジトリ。
+[日本語版 (Japanese)](docs/README.ja.md)
 
-> 公開・整備中。公開前チェックリストは下記。
+Evaluation results, operating guidelines, and reproducible benchmarks for local LLMs running on **one or two** NVIDIA DGX Spark systems (GB10, 128 GB of unified memory each).
 
-## モデル比較と運用方針
+> This repository is still being prepared for wider use. The publication checklist is below.
 
-| モデル | 役割 | 基礎 | Tool Eval | 長文脈 | コーディング（思考なし / 16K思考） | 速度（1本 / 8本合計） |
+## Model Comparison & Operating Policy (Updated 26/12/17)
+
+| Model | Role | Basics | Tool Eval | Long context | Coding (thinking off / 16K thinking) | Decode speed (1 request / 8 combined) |
 |---|---|---|---|---|---|---|
-| Ornith-1.5-35B-A3B | **常駐の既定**（T1） | 94.7% | 93 | 4/4 | 28 / 33 | 約 97 / 約 345 tok/s |
-| Qwen3.8-27B | コーディング重視の T1 | 94.0% | 94 | 4/4 | 30 / 39（40K思考で 46） | 約 78〜123 / 約 322 |
-| Gemma-4-26B-A4B | 思考なしの下書き（T2） | 52.7%※ | 93 | 32K・64K で 1/2 | 37 / 24 | 約 30 / 約 195 |
-| Nemotron-3.5-Lightning 30B | 速い収集・整形（T2） | 81.3% | 88 | 4/4 | 29 / 25 | 約 94 / 約 290 |
-| DeepSeek-V4.1-Flash-1214 (EXL3・2台) | 長文脈・コーディング | 96.7% | 未計測 | 4/4 | 35 / 50 | 未計測 |
+| Ornith-1.5-35B-A3B | **Default always-on model** (T1) | 94.7% | 93 | 4/4 | 28 / 33 | ≈97 / ≈345 tok/s |
+| Qwen3.8-27B | Coding-focused T1 | 94.0% | 94 | 4/4 | 30 / 39 (40K thinking yielded 46) | ≈78–123 / ≈322 tok/s |
+| Gemma-4-26B-A4B | Drafting with thinking off (T2) | 52.7%※ | 93 | 32K and 64K, 1/2 each | 37 / 24 | ≈30 / ≈195 tok/s |
+| Nemotron-3.5-Lightning 30B | Fast information gathering and formatting (T2) | 81.3% | 88 | 4/4 | 29 / 25 | ≈94 / ≈290 tok/s |
+| DeepSeek-V4.1-Flash-1214 (EXL3, 2-node) | Long context and coding | 96.7% | 92 | 4/4 | 35 / 50 | 126.2–127.4 / 190.7–193.4 tok/s |
 
-※ 出力が上限で打ち切られた分を含む（誤答ではない）。27B の 46 は打切りだった 20 問を 40K 上限で再実行して足した値で、他モデルの 16K 上限とは条件が異なる。参考のクラウド: Sonnet 5.5 = 55、Haiku 5.5 = 54（コーディング 60 問）。
+※ Responses truncated at the output limit count against Gemma's score. The 27B model's score of 46 includes passes from rerunning the 20 truncated problems with a 40K limit. The other thinking runs used a 16K limit. For reference, cloud models Sonnet 5.5 and Haiku 5.5 passed 55 and 54 of the 60 coding problems, respectively.
 
-- **ローカルに T0（難問の司令塔）は置かない。** 難しい設計・難問はクラウドへ回す。
-- 1 台に載せるのは 1 モデルだけ（メモリ）。空きメモリは総量の 15% 以上を残す。
-- 詳細: [results/RESULTS.md](results/RESULTS.md)、運用方針: [docs/operations.md](docs/operations.md)
-- 追加評価（2026-10-18）: [Nemotron Bolt / Flash Next FP4 QAD](results/2026-10-18/README.md)（実測条件・API制約・再現manifest）。
+- **Keep T0 orchestration in the cloud.** Use cloud models for difficult design work and problem solving.
+- Run one model per system and keep at least 15% of total memory free.
+- See the [benchmark results](results/RESULTS.md) and [operating guidelines](docs/operations.md).
+- See the [2026-10-18 evaluation of Nemotron Bolt and Flash Next FP4 QAD](results/2026-10-18/README.md) for measurement conditions, API limitations, and the reproduction manifest.
+- See the [DeepSeek benchmark results and conditions](results/2026-12-17/README.md).
 
-## 追加評価（2026-12-17、DGX Spark 2 台構成）
+## Repository Layout
 
-DeepSeek Mia（`DeepSeek-V4.1-Flash-1214`、EXL3）を DGX Spark 2 台で動かし、同時リクエスト 1 件で評価した。長文脈の実入力は 36,705〜147,376 トークン。LiveCodeBench は同じ固定 60 問で、思考なしは最大生成 4,096 トークン、思考ありは 16,384 トークンで測定した。[測定条件・採点内訳・所要時間](results/2026-12-17/README.md)
-
-## 構成
-
-| パス | 内容 |
+| Path | Contents |
 |---|---|
-| `results/` | 集計表（生データは含めない） |
-| `docs/operations.md` | 同時 Agent 数の式、メモリ基準、モデル別の使い分け、落とし穴 |
-| `docs/survey/` | 日付付きのサーベイ（出典リンクと確度つき） |
-| `harness/` | 基礎（`basics/`）とコーディング（`code/`）の評価ハーネス |
-| `scripts/spark/` | Spark 上のモデル起動スクリプト（イメージは digest 固定） |
-| `CONTRIBUTING.md` | 役割・置くもの/置かないもの・変更手順・CI の方針 |
+| `results/` | Aggregated benchmark results (raw data excluded) |
+| `docs/operations.md` | Agent concurrency, memory requirements, model selection, and known pitfalls |
+| `docs/survey/` | Dated surveys with source links and confidence levels |
+| `harness/` | Basic capability (`basics/`) and coding (`code/`) evaluation harnesses |
+| `scripts/spark/` | Spark model launch scripts with container images pinned by digest |
+| `CONTRIBUTING.md` | Repository scope, contribution workflow, and CI policy |
 
-## 再現するときの注意
+## Reproducing the Benchmarks
 
-- 基礎ハーネス（`harness/basics/runner.mjs`）は、sparkDash の `server/collectors/qualitySuite.js`（問題生成と採点）に依存する。**このリポジトリには含めない**。自分の sparkDash を用意して `./server/collectors/` に置く。
-- コーディングのデータ（LiveCodeBench の問題文・テスト）は含めない。`harness/code/prepare.py` と `manifest.json`（データセットのリビジョンとシード）から取得する。
-- 評価はストリーミングで行う。非ストリーミングで 300 秒を超えると Node の fetch が切れる。
+- The basic evaluation harness (`harness/basics/runner.mjs`) uses sparkDash's `server/collectors/qualitySuite.js` to generate and score questions. Supply your own copy of that dependency in `./server/collectors/`.
+- The repository excludes LiveCodeBench problem statements and tests. Use `harness/code/prepare.py` and `manifest.json` to retrieve the dataset at the recorded revision and seed.
+- Run evaluations in streaming mode. In non-streaming mode, Node's `fetch` can time out on responses that take more than 300 seconds.
 
-## 公開前チェックリスト
+## Publication Checklist
 
-- [x] ホスト名・ユーザー名・絶対パスが残っていない（`<spark-host>` などのプレースホルダー）。`scripts/ci/check-public.mjs` と全履歴の検索で確認
-- [x] 秘密情報の検査が通る（`check-public` の鍵・トークン規則と全履歴の検索。見つかったのはテスト用の偽トークンだけ）
-- [x] 第三者データ（問題文・テストケース・生データ jsonl）を含めていない
-- [x] コード・文書のライセンスは [Apache-2.0](LICENSE)
-- [x] 未検証の外部情報に出所と「未検証」を明記している
-- [ ] 履歴のメールアドレスは noreply（2026-10-20 以前の一部のコミットは noreply でない。オーナーの判断でそのまま公開する。以後は noreply）
+- [x] Hostnames, usernames, and absolute paths are replaced with placeholders such as `<spark-host>`. Verified with `scripts/ci/check-public.mjs` and a Git history search.
+- [x] The `check-public` key and token checks and a Git history search passed. The only matches were dummy tokens used in tests.
+- [x] Third-party problem statements, test cases, and raw JSONL results are excluded.
+- [x] Code and documentation are licensed under [Apache-2.0](LICENSE).
+- [x] Unverified external information is attributed and marked as unverified.
+- [ ] Some commits from 2026-10-20 or earlier use regular email addresses. The owner approved keeping the history as-is. Use a GitHub noreply address for future commits.
