@@ -1,7 +1,8 @@
 // Offline tests for clients/bin/spark-claude.
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
-import {chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+import {spawn, spawnSync} from 'node:child_process';
+import {once} from 'node:events';
+import {chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {test} from 'node:test';
@@ -37,7 +38,9 @@ const settingsPath = args[args.indexOf('--settings') + 1];
 const raw = fs.readFileSync(settingsPath, 'utf8');
 const settings = JSON.parse(raw);
 const key = ${JSON.stringify(dummyKey)};
+if (env.DUMMY_WAIT === 'ignore-term') process.on('SIGTERM', () => {});
 console.log(JSON.stringify({
+  pid: process.pid,
   args,
   settings,
   settingsPath,
@@ -50,10 +53,12 @@ console.log(JSON.stringify({
   keyOnArgv: args.some(arg => arg.includes(key)),
   keyInEnv: Object.values(env).some(value => String(value).includes(key)),
   keyInSettings: raw.includes(key),
+  stdin: env.DUMMY_STDIN ? fs.readFileSync(0, 'utf8') : null,
   helperYieldsKey: execSync(settings.apiKeyHelper, {encoding: 'utf8'}).trim() === key,
 }));
 process.stderr.write('dummy stderr\\n');
-process.exitCode = Number(env.DUMMY_STATUS || 0);
+if (env.DUMMY_WAIT) setInterval(() => {}, 1000);
+else process.exitCode = Number(env.DUMMY_STATUS || 0);
 `, {mode: 0o755});
   chmodSync(cli, 0o755);
   return {
@@ -73,6 +78,24 @@ function writeConfig(spark) {
   writeFileSync(join(spark, 'env'),
     'SPARK_LLM_BASE_URL=http://spark.invalid\nSPARK_LLM_MODEL=local/model\nSPARK_LLM_DENY_READ=/private/example\n',
     {mode: 0o600});
+}
+
+async function waitFor(check, message, timeout = 2000) {
+  const deadline = Date.now() + timeout;
+  while (!check()) {
+    if (Date.now() >= deadline) throw new Error(message);
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+}
+
+function running(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    if (error.code === 'ESRCH') return false;
+    throw error;
+  }
 }
 
 test('isolates config, passes arguments through and keeps the key out of argv and output', (t) => {
@@ -136,6 +159,18 @@ test('isolates config, passes arguments through and keeps the key out of argv an
   }
 });
 
+test('hands its own stdin to the CLI unchanged', (t) => {
+  const {spark, env} = fixture(t);
+  writeConfig(spark);
+  writeFileSync(join(spark, 'token'), dummyKey, {mode: 0o600});
+  const input = 'piped prompt\nsecond line\n';
+  const result = spawnSync(wrapper, ['-p'], {
+    env: {...env, DUMMY_STDIN: '1'}, input, encoding: 'utf8', timeout: 5000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout.trimEnd()).stdin, input);
+});
+
 test('fails before creating settings when Spark config or token is missing', (t) => {
   const {spark, runtime, env} = fixture(t);
   for (const name of ['env', 'token']) {
@@ -161,3 +196,65 @@ test('rejects a token file with public permissions before creating settings', (t
   assert.ok(!result.stderr.includes(dummyKey));
   assert.deepEqual(readdirSync(runtime), []);
 });
+
+test('exits 127 and removes the temporary settings when claude is missing', (t) => {
+  const {spark, runtime, env} = fixture(t);
+  writeConfig(spark);
+  writeFileSync(join(spark, 'token'), dummyKey, {mode: 0o600});
+  // A PATH with only the tools the wrapper needs, so a real claude on the host cannot be found.
+  const bare = join(env.HOME, 'bare');
+  mkdirSync(bare);
+  for (const name of ['bash', 'python3', 'dirname', 'stat', 'env']) {
+    const found = spawnSync('sh', ['-c', 'command -v ' + name], {encoding: 'utf8'}).stdout.trim();
+    symlinkSync(found, join(bare, name));
+  }
+  const result = spawnSync(wrapper, ['task'], {
+    env: {...env, PATH: bare}, encoding: 'utf8', timeout: 5000,
+  });
+  assert.equal(result.status, 127, result.stderr);
+  assert.match(result.stderr, /claude not found/);
+  assert.ok(!result.stderr.includes(dummyKey));
+  assert.deepEqual(readdirSync(runtime), []);
+});
+
+for (const {signal, code, mode, fast} of [
+  {signal: 'SIGTERM', code: 143, mode: 'wait', fast: true},
+  {signal: 'SIGINT', code: 130, mode: 'wait', fast: true},
+  {signal: 'SIGTERM', code: 143, mode: 'ignore-term', fast: false},
+]) {
+  const title = `${signal} stops the CLI${fast ? '' : ' (even if it ignores SIGTERM)'} and removes the temporary settings`;
+  test(title, {timeout: 8000}, async (t) => {
+    const {spark, runtime, env} = fixture(t);
+    writeConfig(spark);
+    writeFileSync(join(spark, 'token'), dummyKey, {mode: 0o600});
+    const child = spawn(wrapper, ['task'], {env: {...env, DUMMY_WAIT: mode}});
+    let dummyPid;
+    t.after(() => {
+      child.kill('SIGKILL');
+      if (dummyPid !== undefined) {
+        try { process.kill(dummyPid, 'SIGKILL'); } catch {}
+      }
+    });
+    const exited = once(child, 'close');
+    let stdout = '';
+    await new Promise((resolve, reject) => {
+      child.stdout.on('data', (chunk) => {
+        stdout += chunk;
+        if (stdout.includes('\n')) resolve();
+      });
+      child.once('error', reject);
+      exited.then(() => reject(new Error('wrapper exited before the dummy CLI started')));
+    });
+    const seen = JSON.parse(stdout.slice(0, stdout.indexOf('\n')));
+    dummyPid = seen.pid;
+    assert.equal(seen.settingsDir, runtime);
+    assert.equal(readdirSync(runtime).length, 1);
+    const sentAt = Date.now();
+    child.kill(signal);
+    assert.deepEqual(await exited, [code, null]);
+    // A cooperative CLI must stop from the forwarded signal, before the 2 s SIGKILL fallback.
+    if (fast) assert.ok(Date.now() - sentAt < 1500, 'the signal was not forwarded to the CLI');
+    await waitFor(() => !running(dummyPid), 'dummy CLI is still running', 2000);
+    await waitFor(() => readdirSync(runtime).length === 0, 'temporary settings was not removed', 2000);
+  });
+}
