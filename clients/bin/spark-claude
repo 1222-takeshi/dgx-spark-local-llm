@@ -11,6 +11,8 @@ spark_load_env
 # The supervisor is passed with `python3 -c` rather than on stdin or /dev/fd/N:
 # stdin stays the caller's own (the CLI inherits it unchanged), and no /dev/fd
 # path is opened, which did not run the script under macOS bash 3.2.
+# `-I` keeps the current directory off sys.path, so a project's json.py or
+# signal.py cannot replace the standard library inside the process that holds the key.
 # `read -d ''` fails at EOF by design, hence `|| true` under `set -e`.
 IFS= read -r -d '' supervisor <<'PY' || true
 import json
@@ -112,5 +114,5 @@ finally:
         pass
 PY
 
-exec python3 -c "$supervisor" "$SPARK_BASE_URL" "$SPARK_MODEL" "$SPARK_TOKEN_FILE" \
+exec python3 -I -c "$supervisor" "$SPARK_BASE_URL" "$SPARK_MODEL" "$SPARK_TOKEN_FILE" \
   "$SPARK_CONFIG_DIR" "$SPARK_DENY_READ" "$@"

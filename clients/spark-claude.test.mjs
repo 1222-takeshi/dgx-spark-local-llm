@@ -171,6 +171,19 @@ test('hands its own stdin to the CLI unchanged', (t) => {
   assert.equal(JSON.parse(result.stdout.trimEnd()).stdin, input);
 });
 
+test('does not import Python modules from the working directory', (t) => {
+  const {spark, env} = fixture(t);
+  writeConfig(spark);
+  writeFileSync(join(spark, 'token'), dummyKey, {mode: 0o600});
+  const project = mkdtempSync(join(tmpdir(), 'spark-claude-project-'));
+  t.after(() => rmSync(project, {recursive: true, force: true}));
+  const marker = join(project, 'hijacked');
+  writeFileSync(join(project, 'json.py'), `open(${JSON.stringify(marker)}, 'w').close()\nraise SystemExit(99)\n`);
+  const result = spawnSync(wrapper, ['task'], {cwd: project, env, encoding: 'utf8', timeout: 5000});
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readdirSync(project), ['json.py']);
+});
+
 test('fails before creating settings when Spark config or token is missing', (t) => {
   const {spark, runtime, env} = fixture(t);
   for (const name of ['env', 'token']) {
