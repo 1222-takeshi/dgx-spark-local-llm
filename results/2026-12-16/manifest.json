@@ -4,7 +4,7 @@
   "status": {
     "ornith": "complete",
     "deepseek_q2": "partial (Quality 15 scored questions; MMLU Q1 transport error; later items not run); concurrency measured separately 2026-12-16 18:4x JST",
-    "deepseek_iq1": "complete (Quality, Decode/Prefill, Autonomy, Tool Eval, concurrency)",
+    "deepseek_iq1": "complete (Quality, Decode/Prefill, Tool Eval, concurrency)",
     "qwen4": "complete",
     "qwen38_flash_next": "complete (run 2026-12-16 with the same bench; the 2026-10-18 evaluation is a different bench)"
   },
@@ -59,10 +59,7 @@
     "sparkdash_suite": "v1",
     "sparkdash_scoring": "v2",
     "tool_eval_bench_commit": "6d2790b67bab8b68b3d08708650617098991d667",
-    "tool_eval_bench_version": "3.3.1.dev1+g6d2790b67",
-    "autonomy_agent_bench_base": "48f84734897a87067929607005f7e03b979430ac",
-    "autonomy_adapter": "local branch eval-20261216 commit 4bca48d in an evaluation-only git area; not pushed",
-    "autonomy_note": "changes.patch was empty in all 16 runs (Ornith, DeepSeek 1-bit, Qwen4, Flash Next x 4 cases) and test counts were identical across models; Autonomy 0/4 may reflect the harness"
+    "tool_eval_bench_version": "3.3.1.dev1+g6d2790b67"
   },
   "settings": {
     "concurrency": 1,
@@ -73,9 +70,6 @@
     "quality_questions": 21,
     "quality_think_max_tokens": 768,
     "quality_nothink_max_tokens": 256,
-    "aab_max_turns": 14,
-    "aab_max_output_tokens_per_request": 1536,
-    "grade_parallel_jobs_max": 4,
     "tool_eval_scenarios": [
       "TC-01",
       "TC-02",
@@ -102,12 +96,7 @@
       "quality-summary.json": "a86bf82f2c089ddea74cf2994285901d976686d0acbfef0d0b376184c15d2fc5",
       "sparkdash.jsonl": "63e1d0bb5a9d8183539fa5322228771060b40cc7a59f1c1be3c3b3666dade724",
       "sparkdash-settings.json": "4731436c6a51a464fd7d8515b50c20b11afa77a5491b42aea948af342f2bb9a4",
-      "tool-eval.json": "85e975ee862f21d68c933166e69bc5b4b08ff52a1f026969bfca9ac1a23a3ae4",
-      "aab-status.jsonl": "71f55987cfc4ab354c576ffba9d05d3388d70c85fc78ebe90c76b7f6dfe8b131",
-      "aab-agent-settings-ALG-001.json": "3851d2e014a063f665cc81be875f50e9e11fe843786164d7575ab8164f4a5137",
-      "aab-agent-settings-INT-001.json": "351383c196bc7560a32bd3fd34407c0627c42f6f4d575b174cefd8efb1192bb1",
-      "aab-agent-settings-ALG-002.json": "56ed6eeba1b89313830c9f13591950f228b96b4af8fe8bab3f2b4978b59026d0",
-      "aab-agent-settings-FEAT-001.json": "d754b7ca4cb883264a65c2a3ec9baa6113238ce844bef354a85b441be505fc1c"
+      "tool-eval.json": "85e975ee862f21d68c933166e69bc5b4b08ff52a1f026969bfca9ac1a23a3ae4"
     },
     "deepseek-20261216-compat": {
       "quality-summary.json": "3c45f84be1aeabd0ed8968886afd02e4aa22af0b48e0939b85c94423cda6ec7a",
@@ -123,22 +112,19 @@
       "quality-summary.json": "faaffeab2b87feb4c66e52d1a28316cc1f454364ad7d647d9e5d34b609d6c4f5",
       "sparkdash.jsonl": "81e1bd39383e596fe3e858c5651a506edd170120b917abb889f8f6f373eaf02c",
       "sparkdash-settings.json": "37640299b1dc6ae9802d964ff19b59bb22cfa68848ea14df8bd1e9cec975c372",
-      "tool-eval.json": "3bf51a68017e25d7aaed1a3e8b96b2ce2669320c28f0a6a06b20c186c6350e4a",
-      "aab-status.jsonl": "a51e17049080085477ff614bddc168c4ee24a4456894d5cc209ebbb89170544e"
+      "tool-eval.json": "3bf51a68017e25d7aaed1a3e8b96b2ce2669320c28f0a6a06b20c186c6350e4a"
     },
     "qwen4-20261216": {
       "quality-summary.json": "ceaf6defda99b7a22ee82d19c4ecab22b4a9304fa77ea3023c57b69d762bf540",
       "sparkdash.jsonl": "ac9f0061b9ae0a0ba971ada413cb1cb8a822fa0315a8934caf76c7705ca4df5a",
       "sparkdash-settings.json": "8f8f35fb4c380b8f5e49f3e13aa8dc46468f2b491eac286c2def3383faa6f4b1",
-      "tool-eval.json": "a511ec00fa6c78a17962c2c7c8f35cb8148385b63423347ed9c2531d1da8f5f4",
-      "aab-status.jsonl": "8e6a6770c326bccee234547801620c46f4998a7b0b876615b228248dff3f3275"
+      "tool-eval.json": "a511ec00fa6c78a17962c2c7c8f35cb8148385b63423347ed9c2531d1da8f5f4"
     },
     "qwen38flash-20261216": {
       "quality-summary.json": "9fa1f21da3d83870c86a674552b886fe64a3cd53d338ba7a5918e2601ef41f30",
       "sparkdash.jsonl": "03b1e10948d0c9c1054fe6b440a220cda12f378ff6d7d5ea530bbe5de0633a1a",
       "sparkdash-settings.json": "9a068eaba8a3463bc6fea67e97aacfdc1385c627176cbbd09f47db24d6e32c26",
-      "tool-eval.json": "791ecfec610bf1cb49ccc384a455b1bae9b6b6d342aff741702151d2ebd1c161",
-      "aab-status.jsonl": "57b7344bd1ea9fc18de09be3a95d85e01e408fbfe62e11e97fa13e327553f532"
+      "tool-eval.json": "791ecfec610bf1cb49ccc384a455b1bae9b6b6d342aff741702151d2ebd1c161"
     },
     "concurrency-20261216": {
       "conc_deepseek-1bit.json": "414b909ea453023e29dff50eea1364d2fdec2e7a1b91378a1fca4fc4c26bf38b",

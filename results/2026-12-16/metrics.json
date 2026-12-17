@@ -59,40 +59,6 @@
    "ttft_s": 0.155,
    "client_tok_s": 936.5
   },
-  "autonomy": {
-   "passed": 0,
-   "cases": 4,
-   "detail": [
-    {
-     "case": "ALG-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "36/40",
-     "wall_s": 135
-    },
-    {
-     "case": "INT-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "32/38",
-     "wall_s": 181
-    },
-    {
-     "case": "ALG-002",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "122/129",
-     "wall_s": 141
-    },
-    {
-     "case": "FEAT-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "121/136",
-     "wall_s": 77
-    }
-   ]
-  },
   "tool_eval": {
    "final_score": 100,
    "points": "6/6",
@@ -256,40 +222,6 @@
    "client_tok_s": 39.9,
    "server_tok_s": 41.24
   },
-  "autonomy": {
-   "passed": 0,
-   "cases": 4,
-   "detail": [
-    {
-     "case": "ALG-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "36/40",
-     "wall_s": 1613
-    },
-    {
-     "case": "INT-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "32/38",
-     "wall_s": 322
-    },
-    {
-     "case": "ALG-002",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "122/129",
-     "wall_s": 584
-    },
-    {
-     "case": "FEAT-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "121/136",
-     "wall_s": 707
-    }
-   ]
-  },
   "tool_eval": {
    "final_score": 100,
    "points": "6/6",
@@ -407,40 +339,6 @@
    "ttft_s": 0.152,
    "client_tok_s": 1028.3
   },
-  "autonomy": {
-   "passed": 0,
-   "cases": 4,
-   "detail": [
-    {
-     "case": "ALG-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "36/40",
-     "wall_s": 416
-    },
-    {
-     "case": "INT-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "32/38",
-     "wall_s": 258
-    },
-    {
-     "case": "ALG-002",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "122/129",
-     "wall_s": 151
-    },
-    {
-     "case": "FEAT-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "121/136",
-     "wall_s": 105
-    }
-   ]
-  },
   "tool_eval": {
    "final_score": 100,
    "points": "6/6",
@@ -557,40 +455,6 @@
    "completion_tokens": 1,
    "ttft_s": 0.225,
    "client_tok_s": 645.7
-  },
-  "autonomy": {
-   "passed": 0,
-   "cases": 4,
-   "detail": [
-    {
-     "case": "ALG-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "36/40",
-     "wall_s": 315
-    },
-    {
-     "case": "INT-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "32/38",
-     "wall_s": 125
-    },
-    {
-     "case": "ALG-002",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "122/129",
-     "wall_s": 168
-    },
-    {
-     "case": "FEAT-001",
-     "status": "task_fail",
-     "adapter": "turn_limit",
-     "tests": "121/136",
-     "wall_s": 89
-    }
-   ]
   },
   "tool_eval": {
    "final_score": 100,

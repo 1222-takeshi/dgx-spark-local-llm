@@ -24,11 +24,6 @@ for arg in sys.argv[2:]:
                 t=r.get("timings")
                 if t: e["server_tok_s"]=round(t["predicted_per_second"] if r["category"]=="decode" else t["prompt_per_second"],2)
                 m[r["category"]]=e
-    p=d+"/aab-status.jsonl"
-    if os.path.exists(p):
-        cs=[json.loads(l) for l in open(p)]
-        m["autonomy"]={"passed":sum(1 for c in cs if c["status"]=="pass"),"cases":len(cs),
-          "detail":[{"case":c["case"],"status":c["status"],"adapter":c.get("adapter"),"tests":"%s/%s"%(c["grade"]["counts"]["pass"],c["grade"]["counts"]["total"]) if c.get("grade") and c["grade"].get("counts") else None,"wall_s":round(c["wall_seconds"])} for c in cs]}
     p=d+"/tool-eval.json"
     if os.path.exists(p):
         t=json.load(open(p));s=t["scores"]

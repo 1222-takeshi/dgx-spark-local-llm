@@ -1,6 +1,6 @@
 # dgx-spark-local-llm
 
-NVIDIA DGX Spark（GB10・128GB 統合メモリ）**1 台**で動かすローカル LLM の、評価結果・運用方針・再現用ハーネスをまとめるリポジトリ。
+NVIDIA DGX Spark（1 台・複数台構成）で動かすローカル LLM の基本課題ベンチ（基礎・Tool Eval・長文脈・コーディング・速度）の結果、運用方針、再現用ハーネスをまとめるリポジトリ。
 
 > 状態: 整備中（private）。公開前チェックリストは下記。
 
@@ -19,7 +19,7 @@ NVIDIA DGX Spark（GB10・128GB 統合メモリ）**1 台**で動かすローカ
 - 1 台に載せるのは 1 モデルだけ（メモリ）。空きメモリは総量の 15% 以上を残す。
 - 詳細: [results/RESULTS.md](results/RESULTS.md)、運用方針: [docs/operations.md](docs/operations.md)
 - 追加評価（2026-10-18）: [Nemotron Bolt / Flash Next FP4 QAD](results/2026-10-18/README.md)（実測条件・API制約・再現manifest）。
-- 追加評価（2026-12-16）: [Ornith / DeepSeek-V4.1-Flash 2・1 ビット / Qwen4 / Qwen3.8 Flash Next の同一ベンチ比較表](results/2026-12-16/README.md)（Quality / Autonomy / Tool Eval / 単発 tok/s / 同時実行の合計 tok/s、実行条件と生データの SHA-256）。
+- 追加評価（2026-12-16）: [Ornith / DeepSeek-V4.1-Flash 2・1 ビット / Qwen4 / Qwen3.8 Flash Next の同一ベンチ比較表](results/2026-12-16/README.md)（Quality / Tool Eval / 単発 tok/s / 同時実行の合計 tok/s、実行条件と生データの SHA-256）。
 
 ## 構成
 
