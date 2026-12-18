@@ -6,20 +6,18 @@ Evaluation results, operating guidelines, and reproducible benchmarks for local 
 
 > This repository is still being prepared for wider use. The publication checklist is below.
 
-## Model Comparison & Operating Policy (Updated 26/12/17)
+## Model Comparison & Operating Policy (Updated 26/12/18)
 
-| Model | Role | Basics | Tool Eval | Long context | Coding (thinking off / 16K thinking) | Decode speed (1 request / 8 combined) |
-|---|---|---|---|---|---|---|
-| Ornith-1.5-35B-A3B | **Default always-on model** (T1) | 94.7% | 93 | 4/4 | 28 / 33 | ≈97 / ≈345 tok/s |
-| Qwen3.8-27B | Coding-focused T1 | 94.0% | 94 | 4/4 | 30 / 39 (40K thinking yielded 46) | ≈78–123 / ≈322 tok/s |
-| DeepSeek-V4.1-Flash-1214 (EXL3, 2-node) | Long context and coding | 96.7% | 92 | 4/4 | 35 / 50 | 126.2–127.4 / 190.7–193.4 tok/s |
-
-The 27B model's score of 46 includes passes from rerunning the 20 truncated problems with a 40K limit. The other thinking runs used a 16K limit. For reference, cloud models Sonnet 5.5 and Haiku 5.5 passed 55 and 54 of the 60 coding problems, respectively.
+| Model | Nodes | Role | Basics (150 questions) | Tool Eval (/100) | Long context | Coding (60 problems, 4K thinking off / 16K thinking) | Decode speed (1 request / 8 combined) | Measurement |
+|---|---|---|---|---|---|---|---|---|
+| Ornith-1.5-35B-A3B | 1 | **Default always-on model** (T1) | 94.7% | 93 | 4/4 | 28 / 33 | ≈97 / ≈345 tok/s | [2026-10](results/RESULTS.md) |
+| Qwen3.8-27B | 1 | Coding-focused T1 | 94.0% | 94 | 4/4 | 30 / 39 | ≈78–123 / ≈322 tok/s | [2026-10](results/RESULTS.md) |
+| DeepSeek-V4.1-Flash-1214 (Mia EXL3) | 2 | Long context and coding | 145/150 (96.7%) | 92 | 4/4 | 35 / 50 | 126.2–127.4 / 190.7–193.4 tok/s | [2026-12-17](results/2026-12-17/README.md) |
+| DeepSeek-V4.1-Flash-1214 (UD-IQ1_S, 1-bit) | 1 | 1-bit evaluation | 145/150 (96.7%) | 88 | Original 2/4 (2 over limit), shortened 2/2 | 37 / 48 | 8.56–9.04 / 8.84–8.90 tok/s | [2026-12-17–18](results/2026-12-17/home-deepseek-1bit.md) |
 
 - **Keep T0 orchestration in the cloud.** Use cloud models for difficult design work and problem solving.
 - Run one model per system and keep at least 15% of total memory free.
 - See the [benchmark results](results/RESULTS.md) and [operating guidelines](docs/operations.md).
-- See the [DeepSeek benchmark results and conditions](results/2026-12-17/README.md).
 
 ## Repository Layout
 

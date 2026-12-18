@@ -3,6 +3,9 @@
 目的: ローカルモデルを T0（難問の司令塔）/ T1（実装・レビュー）/ T2（収集・整形）に振り分け、クラウドと比べる。
 生データ（jsonl）はこのリポジトリには含めない。最終更新: 2026-10-12。
 
+- 2026-12-17 の DeepSeek-V4.1-Flash-1214 の実測は、[自宅 DGX Spark 1 台（1-bit）](2026-12-17/home-deepseek-1bit.md)と[会社 DGX Spark 2 台（Mia EXL3）](2026-12-17/README.md)を参照。
+- 2026-12-16 に再計測した [Ornith の基礎と LiveCodeBench](2026-12-16-ornith.md)。
+
 ## 1. 比較表（ローカル＋クラウド参照）
 
 測定条件: 基礎は 150 問（6 カテゴリ×25）、コーディングは LiveCodeBench 60 問（easy 15 / medium 24 / hard 21）、Tool Eval は sparkDash の 69 シナリオ、長文脈は needle＋訂正（既定は 32K/128K 相当。Gemma はコンテキスト長 131072 のため 32K と 64K、Nemotron は約 16 万トークンで測定）。
