@@ -11,10 +11,10 @@ Evaluation results, operating guidelines, and reproducible benchmarks for local 
 | Model | Role | Basics | Tool Eval | Long context | Coding (thinking off / 16K thinking) | Decode speed (1 request / 8 combined) |
 |---|---|---|---|---|---|---|
 | Ornith-1.5-35B-A3B | **Default always-on model** (T1) | 94.7% | 93 | 4/4 | 28 / 33 | ≈97 / ≈345 tok/s |
-| Qwen3.8-27B | Coding-focused T1 | 94.0% | 94 | 4/4 | 30 / 39 (40K thinking yielded 46) | ≈78–123 / ≈322 tok/s |
+| Qwen3.8-27B | Coding-focused T1 | 94.0% | 94 | 4/4 | 30 / 39 | ≈78–123 / ≈322 tok/s |
 | DeepSeek-V4.1-Flash-1214 (EXL3, 2-node) | Long context and coding | 96.7% | 92 | 4/4 | 35 / 50 | 126.2–127.4 / 190.7–193.4 tok/s |
 
-The 27B model's score of 46 includes passes from rerunning the 20 truncated problems with a 40K limit. The other thinking runs used a 16K limit. For reference, cloud models Sonnet 5.5 and Haiku 5.5 passed 55 and 54 of the 60 coding problems, respectively.
+Reference: cloud models Sonnet 5.5 and Haiku 5.5 passed 55 and 54 of the 60 coding problems, respectively.
 
 - **Keep T0 orchestration in the cloud.** Use cloud models for difficult design work and problem solving.
 - Run one model per system and keep at least 15% of total memory free.
