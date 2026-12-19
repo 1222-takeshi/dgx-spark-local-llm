@@ -6,25 +6,53 @@ Evaluation results, operating guidelines, and reproducible benchmarks for local 
 
 > This repository is still being prepared for wider use. The publication checklist is below.
 
-## Model Comparison & Operating Policy (Updated 26/12/17)
+## Model Comparison & Operating Policy (Updated 26/12/19)
 
-| Model | Role | Basics | Tool Eval | Long context | Coding (thinking off / 16K thinking) | Decode speed (1 request / 8 combined) |
-|---|---|---|---|---|---|---|
-| Ornith-1.5-35B-A3B | **Default always-on model** (T1) | 94.7% | 93 | 4/4 | 28 / 33 | ≈97 / ≈345 tok/s |
-| Qwen3.8-27B | Coding-focused T1 | 94.0% | 94 | 4/4 | 30 / 39 (40K thinking yielded 46) | ≈78–123 / ≈322 tok/s |
-| DeepSeek-V4.1-Flash-1214 (EXL3, 2-node) | Long context and coding | 96.7% | 92 | 4/4 | 35 / 50 | 126.2–127.4 / 190.7–193.4 tok/s |
+Comparison-table rules are defined in [AGENTS.md](AGENTS.md). Every row below uses identical denominators and evaluation conditions per column: Basics = 150 questions, Tool Eval = v2.8.0 standard 69 scenarios (1-parallel), Long context = 4 original 32K/128K needle-update cases, Coding = LiveCodeBench fixed 60 problems (4K thinking off / 16K thinking on), Decode speed = single-request decode tok/s.
 
-The 27B model's score of 46 includes passes from rerunning the 20 truncated problems with a 40K limit. The other thinking runs used a 16K limit. For reference, cloud models Sonnet 5.5 and Haiku 5.5 passed 55 and 54 of the 60 coding problems, respectively.
+| Model | Nodes | Role | Basics (/150) | Tool Eval (/100) | Long context (/4) | Coding (/60, 4K off / 16K on) | Decode speed (1 request) | Record |
+|---|---:|---|---|---|---|---|---|---|
+| Ornith-1.5-35B-A3B | 1 | **Default always-on model** (T1) | 94.7% (142/150) | 93 | 4/4 | 28 / 33 | ≈97 tok/s | [2026-10](results/RESULTS.md) |
+| Qwen3.8-27B | 1 | Coding-focused T1 | 94.0% (141/150) | 94 | 4/4 | 30 / 39 | ≈78–123 tok/s | [2026-10](results/RESULTS.md) |
+| DeepSeek-V4.1-Flash-1214 (Mia EXL3) | 2 | Long context and coding | 96.7% (145/150) | 92 | 4/4 | 35 / 50 | 126.2–127.4 tok/s | [2026-12-17](results/2026-12-17/README.md) |
+| DeepSeek-V4.1-Flash-1214 (Mia EXL3 1.55bpw) | 1 | Single-node DeepSeek | 94.7% (142/150) | 91 | 4/4 | 36 / 49 | 97.1–99.7 tok/s | [2026-12-19](results/2026-12-19/README.md) |
+| DeepSeek-V4.1-Flash-1214 (UD-IQ1_S, 1-bit) | 1 | 1-bit GGUF comparison | 96.7% (145/150) | 88 | 2/4 | 37 / 48 | 8.6–9.0 tok/s | [2026-12-17–18](results/2026-12-17/home-deepseek-1bit.md) |
 
+- **1-bit quantization takeaway (single DGX Spark)**: Mia EXL3 1.55bpw is **~11× faster** in single-request decode than UD-IQ1_S 1-bit GGUF (97.1–99.7 vs 8.6–9.0 tok/s) and handles the full 1M context (4/4 vs 2/4 on original 32K/128K inputs) while maintaining comparable coding and tool quality.
 - **Keep T0 orchestration in the cloud.** Use cloud models for difficult design work and problem solving.
 - Run one model per system and keep at least 15% of total memory free.
 - See the [benchmark results](results/RESULTS.md) and [operating guidelines](docs/operations.md).
-- See the [DeepSeek benchmark results and conditions](results/2026-12-17/README.md).
+
+### Multi-Stream Decode Throughput
+
+Multi-stream measurements are separated by server concurrency so every column matches the same concurrency condition:
+
+**8-stream combined decode** (models measured at 8 concurrent requests):
+
+| Model | Nodes | 1 request | 8 combined | Record |
+|---|---:|---|---|---|
+| Ornith-1.5-35B-A3B | 1 | ≈97 tok/s | ≈345 tok/s | [2026-10](results/RESULTS.md) |
+| Qwen3.8-27B | 1 | ≈78–123 tok/s | ≈322 tok/s | [2026-10](results/RESULTS.md) |
+| DeepSeek-V4.1-Flash-1214 (Mia EXL3) | 2 | 126.2–127.4 tok/s | 190.7–193.4 tok/s | [2026-12-17](results/2026-12-17/README.md) |
+| DeepSeek-V4.1-Flash-1214 (UD-IQ1_S, 1-bit, 1-slot server) | 1 | 8.6–9.0 tok/s | 8.8–8.9 tok/s | [2026-12-17–18](results/2026-12-17/home-deepseek-1bit.md) |
+
+**1 / 2 / 4-stream decode scaling** (single-node `--parallel 4` server):
+
+| Model | Nodes | 1 request | 2 combined | 4 combined | Record |
+|---|---:|---|---|---|---|
+| DeepSeek-V4.1-Flash-1214 (Mia EXL3 1.55bpw) | 1 | 97.1–99.7 tok/s | 134.4–141.3 tok/s | 169.3–170.1 tok/s | [2026-12-19](results/2026-12-19/README.md) |
+
+### Reference Models (Different Conditions / Partial Suites)
+
+- **Cloud reference** ([results/RESULTS.md](results/RESULTS.md)): Claude Sonnet 5.5 passed 148/150 (98.7%) on Basics and 55/60 on Coding; Claude Haiku 5.5 passed 150/150 (100%) on Basics and 54/60 on Coding.
+- **Qwen3.8 Flash Next FP4 QAD / TensorFold** (1-node, [results/2026-10-18/README.md](results/2026-10-18/README.md)): Basics 142/150 (94.7%), Long context 4/4, Coding 38/60 (4K off) / 35/60 (16K on), end-to-end 52.4–52.7 tok/s (1-req; decode est. 53.3–53.8 tok/s). Omitted from the main table because Tool Eval scored 68/69 scenarios (TC-64 rejected `response_format` with HTTP 400) and DecodeBench was not run.
+- **Standard model set**: `Qwen4-35B-A3B` is listed in [AGENTS.md](AGENTS.md) and will be added to the main table once all required measurements under the common conditions are complete.
 
 ## Repository Layout
 
 | Path | Contents |
 |---|---|
+| `AGENTS.md` | Strict comparison-table rules and standard model set |
 | `results/` | Aggregated benchmark results (raw data excluded) |
 | `docs/operations.md` | Agent concurrency, memory requirements, model selection, and known pitfalls |
 | `docs/survey/` | Dated surveys with source links and confidence levels |
@@ -56,6 +84,6 @@ On 2026-12-17, we moved Gemma and Nemotron from the current comparison to this a
 | Gemma-4-26B-A4B | Drafting with thinking off (T2) | 52.7%※ | 93 | 32K and 64K, 1/2 each | 37 / 24 | ≈30 / ≈195 tok/s |
 | Nemotron-3.5-Lightning 30B | Fast information gathering and formatting (T2) | 81.3% | 88 | 4/4 | 29 / 25 | ≈94 / ≈290 tok/s |
 
-※ Responses truncated at the output limit count against Gemma's score.
+※ Includes responses truncated by the output limit (not wrong answers).
 
-- See the [2026-10-18 evaluation of Nemotron Bolt and Flash Next FP4 QAD](results/2026-10-18/README.md) for measurement conditions, API limitations, and the reproduction manifest.
+- Additional evaluation (2026-10-18): [Nemotron Bolt / Flash Next FP4 QAD](results/2026-10-18/README.md) (measurement conditions, API constraints, and reproducibility manifest).
