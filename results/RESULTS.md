@@ -3,6 +3,8 @@
 目的: ローカルモデルを T0（難問の司令塔）/ T1（実装・レビュー）/ T2（収集・整形）に振り分け、クラウドと比べる。
 生データ（jsonl）はこのリポジトリには含めない。最終更新: 2026-10-12。
 
+> **注記（歴史的アーカイブ）**: 本文の表は 2026-10-10〜12 時点の初期記録を不変のまま保存したものである（例外条件・欠測・計測待ち行を含む）。[AGENTS.md](../AGENTS.md) に準拠した最新の現行比較表は [README.md](../README.md) / [docs/README.ja.md](../docs/README.ja.md) を参照。
+
 - 2026-12-19 の DeepSeek-V4.1-Flash-1214 実測: [自宅 DGX Spark 1 台（Mia EXL3 1.55bpw）](2026-12-19/README.md)。
 - 2026-12-17〜18 の DeepSeek-V4.1-Flash-1214 実測: [会社 DGX Spark 2 台（Mia EXL3）](2026-12-17/README.md)と[自宅 DGX Spark 1 台（UD-IQ1_S 1-bit）](2026-12-17/home-deepseek-1bit.md)。
 - 2026-12-16 の再計測: [Ornith の基礎と LiveCodeBench](2026-12-16-ornith.md)。
