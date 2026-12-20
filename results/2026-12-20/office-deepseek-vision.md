@@ -1,4 +1,4 @@
-# 会社 DGX Spark 2 台: DeepSeek-V4-Flash-Vision-Exp（2026-12-20 確定）
+# DGX Spark 2 台: DeepSeek-V4-Flash-Vision-Exp（2026-12-20 確定）
 
 生データルートの識別子は `office-vision-bench-20261219/`。基礎・長文脈・Tool Eval・思考なし追加軸は `results/`、Coding 最終行・Decode・思考あり追加軸は `rerun-20261220/` を採用。初回の失敗行を成功扱いしない。
 

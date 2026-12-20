@@ -1,4 +1,4 @@
-# 自宅 DGX Spark 1 台: Qwen3.8-Flash-Next (FP4)（2026-12-20 確定）
+# DGX Spark 1 台: Qwen3.8-Flash-Next (FP4)（2026-12-20 確定）
 
 生データルートの識別子は `flashnext-results-ro-20261220/`。今回のコピーを直接集計し、過去の同名モデルの結果で補完しない。`chain.log` と `smoke.json` で TensorFold FP4 のモデル ID `qwen3.8-flash-next-fp4` を確認。
 

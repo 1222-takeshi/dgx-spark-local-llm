@@ -4,7 +4,8 @@
 
 Owner-approved design, 2026-12-20. This supersedes the earlier complete-row exclusion policy.
 
-- Keep the approved primary models together in one unified comparison table: Office two-node DeepSeek-V4.1-Flash-1214 (EXL3) and DeepSeek-V4-Flash-Vision-Exp; Home single-node DeepSeek-V4.1-Flash-1214 (EXL3 1.55bpw), Qwen4-35B-A3B and Qwen3.8-Flash-Next (FP4); Cloud Claude Sonnet 5.5.
+- Do not put installation-location labels such as Office / Home (オフィス / 自宅 / 会社) in public benchmark results or READMEs; identify hardware by node count only (e.g. 2-node Spark / 1-node Spark, 2 台 Spark / 1 台 Spark).
+- Keep the approved primary models together in one unified comparison table: 2-node Spark DeepSeek-V4.1-Flash-1214 (EXL3) and DeepSeek-V4-Flash-Vision-Exp; 1-node Spark DeepSeek-V4.1-Flash-1214 (EXL3 1.55bpw), Qwen4-35B-A3B and Qwen3.8-Flash-Next (FP4); Cloud Claude Sonnet 5.5.
 - Keep Ornith-1.5-35B-A3B, Qwen3.8-27B, Claude Haiku 5.5 and DeepSeek UD-IQ1_S 1-bit GGUF in a separate reference section.
 - Required columns: Model, Nodes, Context Limit, Basics (/150), Tool Eval (/100), Long (/4), Coding 4K off (/60), Coding 16K on (/60), Math (/24), Doc Review (/16), Decode Speed (single / multi tok/s).
 - Show deployment context limits in their own column and explain material differences in brief notes. Different context limits or unmeasured axes do not exclude a primary model.
@@ -20,7 +21,8 @@ Owner-approved design, 2026-12-20. This supersedes the earlier complete-row excl
 
 オーナー承認（2026-12-20）。従来の「全セル完了まで行を除外する」方針を置き換える。
 
-- 主比較表は統一表とし、会社 2 台の DeepSeek-V4.1-Flash-1214 (EXL3)、DeepSeek-V4-Flash-Vision-Exp、自宅 1 台の DeepSeek-V4.1-Flash-1214 (EXL3 1.55bpw)、Qwen4-35B-A3B、Qwen3.8-Flash-Next (FP4)、クラウドの Claude Sonnet 5.5 を掲載する。
+- 公開ベンチマーク結果や README に Office / Home（オフィス / 自宅 / 会社）などの設置場所ラベルを記載せず、ハードウェアは台数だけで識別する（例: 2-node Spark / 1-node Spark、2 台 Spark / 1 台 Spark）。
+- 主比較表は統一表とし、DGX Spark 2 台の DeepSeek-V4.1-Flash-1214 (EXL3)、DeepSeek-V4-Flash-Vision-Exp、DGX Spark 1 台の DeepSeek-V4.1-Flash-1214 (EXL3 1.55bpw)、Qwen4-35B-A3B、Qwen3.8-Flash-Next (FP4)、クラウドの Claude Sonnet 5.5 を掲載する。
 - Ornith-1.5-35B-A3B、Qwen3.8-27B、Claude Haiku 5.5、DeepSeek UD-IQ1_S 1-bit GGUF は参考セクションに分離する。
 - 必須列: モデル、台数、Context上限、基礎 /150、Tool Eval /100、長文脈 /4、Coding 4K off /60、Coding 16K on /60、Math /24、Doc Review /16、Decode速度（1 並列 / 多並列 tok/s）。
 - Context上限は専用列に明記し、条件差を短い注記で説明する。上限の差や未測定軸だけを理由に主モデルの行を除外しない。

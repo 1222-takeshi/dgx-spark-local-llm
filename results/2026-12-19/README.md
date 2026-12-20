@@ -1,6 +1,6 @@
-# 自宅 DGX Spark 1 台の DeepSeek Mia EXL3 1.55bpw 評価（2026-12-19）
+# DGX Spark 1 台の DeepSeek Mia EXL3 1.55bpw 評価（2026-12-19）
 
-DGX Spark（GB10、128 GB 統合メモリ）1 台で `DeepSeek-V4.1-Flash-1214`（Mia EXL3 1.55bpw 量子化）を実行し、会社 2 台構成（[2026-12-17](../2026-12-17/README.md)）と同一の基礎ベンチ条件で測定した。
+DGX Spark（GB10、128 GB 統合メモリ）1 台で `DeepSeek-V4.1-Flash-1214`（Mia EXL3 1.55bpw 量子化）を実行し、DGX Spark 2 台構成（[2026-12-17](../2026-12-17/README.md)）と同一の基礎ベンチ条件で測定した。
 
 - サーバー設定: `--context 1048576 --parallel 4`（コンテキスト上限 1M トークン設定、同時 4 スロット）
 - 実行順: 基礎 150 問 → 長文脈 4 件 → LiveCodeBench 60 問（4K 思考なし / 16K 思考あり） → Tool Eval（1 / 2 / 4 並列） → 速度（DecodeBench・probes.mjs、1 / 2 / 4 並列）をすべて直列実行
@@ -8,7 +8,7 @@ DGX Spark（GB10、128 GB 統合メモリ）1 台で `DeepSeek-V4.1-Flash-1214`�
 
 ## サマリー（同一条件の EXL3 1 台 vs 2 台）
 
-| 評価 | 自宅 1 台 EXL3 1.55bpw | 会社 2 台 EXL3（[12/17](../2026-12-17/README.md)） |
+| 評価 | DGX Spark 1 台 EXL3 1.55bpw | DGX Spark 2 台 EXL3（[12/17](../2026-12-17/README.md)） |
 |---|---|---|
 | 基礎 150 問 | **142/150（94.7%）**、709 秒 | 145/150（96.7%）、433 秒 |
 | 長文脈（原題 4 件、最大 147,376 トークン） | **4/4（64/64）**、199 秒 | 4/4（64/64）、143 秒 |
