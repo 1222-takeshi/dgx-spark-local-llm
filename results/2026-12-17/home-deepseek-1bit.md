@@ -1,4 +1,4 @@
-# 自宅 DGX Spark 1 台の DeepSeek 1-bit 評価（2026-12-17〜18）
+# DGX Spark 1 台の DeepSeek 1-bit 評価（2026-12-17〜18）
 
 DeepSeek-V4.1-Flash-1214 の 5 分割 UD-IQ1_S GGUF を DGX Spark 1 台（GB10、統合メモリ 128 GB）で実行した。llama.cpp は b1-08c00f2、コンテキスト上限は 131,072 トークン、サーバーは 1 スロット、CPU MoE は 16 層。評価クライアントは SSH 転送経由で接続した。GGUF のテンプレートに合わせ、思考モードに chat と thinking を指定した。
 
