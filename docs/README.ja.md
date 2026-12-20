@@ -35,7 +35,7 @@ NVIDIA DGX Spark（GB10・128GB 統合メモリ）**1 台**または **2 台構�
 | Ornith-1.5-35B-A3B | 142/150 | 93 | 4/4 | 28 / 33 | ≈97 / ≈345 (p8) | [履歴](../results/RESULTS.md) |
 | Qwen3.8-27B | 141/150 | 94 | 4/4 | 30 / 39 | ≈78–123 / ≈322 (p8) | [履歴](../results/RESULTS.md) |
 | Claude Haiku 5.5 | 150/150 | - | - | 54 / - | - / - | [履歴](../results/RESULTS.md) |
-| DeepSeek-V4.1-Flash-1214 (UD-IQ1_S, 1-bit GGUF) | 145/150 | 88 | 原題 2/4、短縮入力は別枠 | 37 / 48 | 8.56–9.04 / 8.84–8.90 (p8 待ち行列あり) | [記録](../results/2026-12-17/home-deepseek-1bit.md) |
+| DeepSeek-V4.1-Flash-1214 (UD-IQ1_S, 1-bit GGUF) | 145/150 | 88 | - | 37 / 48 | 8.56–9.04 / 8.84–8.90 (p8 待ち行列あり) | [記録](../results/2026-12-17/home-deepseek-1bit.md) |
 
 履歴の速度測定手順は完全には確認できていない。1-bit はコンテキスト上限が低く、短縮した長文脈を原題の代わりに採点しない。[旧 Flash Next 測定](../results/2026-10-18/README.md)も履歴として保持する。
 

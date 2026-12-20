@@ -35,7 +35,7 @@ Historical measurements and alternative quantizations remain separate from the a
 | Ornith-1.5-35B-A3B | 142/150 | 93 | 4/4 | 28 / 33 | ≈97 / ≈345 (p8) | [Archive](results/RESULTS.md) |
 | Qwen3.8-27B | 141/150 | 94 | 4/4 | 30 / 39 | ≈78–123 / ≈322 (p8) | [Archive](results/RESULTS.md) |
 | Claude Haiku 5.5 | 150/150 | - | - | 54 / - | - / - | [Archive](results/RESULTS.md) |
-| DeepSeek-V4.1-Flash-1214 (UD-IQ1_S, 1-bit GGUF) | 145/150 | 88 | 2/4 original cases; shortened inputs separate | 37 / 48 | 8.56–9.04 / 8.84–8.90 (p8 queued) | [Record](results/2026-12-17/home-deepseek-1bit.md) |
+| DeepSeek-V4.1-Flash-1214 (UD-IQ1_S, 1-bit GGUF) | 145/150 | 88 | - | 37 / 48 | 8.56–9.04 / 8.84–8.90 (p8 queued) | [Record](results/2026-12-17/home-deepseek-1bit.md) |
 
 The archive's original speed protocol is not fully verified. The 1-bit deployment has a lower context limit; shortened Long inputs do not replace the original cases. The [older Flash Next run](results/2026-10-18/README.md) remains a separate historical record.
 
