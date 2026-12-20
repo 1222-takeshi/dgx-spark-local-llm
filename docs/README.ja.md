@@ -33,7 +33,7 @@ NVIDIA DGX Spark（GB10・128GB 統合メモリ）**1 台**または **2 台構�
   - **Qwen3.8-27B**（1 台、コーディング重視 T1）: 基礎 94.0%（141/150）、Tool Eval 94、長文脈 4/4、コーディング 30/60（4K 思考なし）/ 39/60（16K 思考あり）、記録デコード 約 78–123 tok/s（1 本）/ 約 322 tok/s（8 本合計）。
 - **Qwen3.8 Flash Next FP4 QAD / TensorFold（1 台）**（[2026-10-18](../results/2026-10-18/README.md)）: 基礎 142/150（94.7%）、長文脈 4/4、コーディング 38/60（4K 思考なし）/ 35/60（16K 思考あり）、end-to-end 52.4–52.7 tok/s（1 本、decode 推定 53.3–53.8 tok/s）。Tool Eval が 68/69 件採点（TC-64 で `response_format` が HTTP 400）かつ DecodeBench 未測定のため比較表から除外。
 - **クラウド参考**（[results/RESULTS.md](../results/RESULTS.md)）: Claude Sonnet 5.5 は基礎 148/150（98.7%）・コーディング 55/60、Claude Haiku 5.5 は基礎 150/150（100%）・コーディング 54/60。
-- **標準モデル集合**: `Qwen4-35B-A3B` は [AGENTS.md](../AGENTS.md) の標準比較集合に含まれており、共通条件での全測定が揃い次第追加する。
+- **Qwen4-35B-A3B（1 台）**。API コンテキスト上限は 929,792 トークン。基礎 140/150、長文脈 4/4、LiveCodeBench は 4K 思考なしで 28/60、16K 思考ありで 32/60、Tool Eval は 1 並列で 89/100、DecodeBench は 1 件で 57.10 tok/s（2 試行の平均）。[2026-12-19 の実測記録](../results/2026-12-19/home-qwen4-35b-a3b.md)
 
 ## 構成
 
