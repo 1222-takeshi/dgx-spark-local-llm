@@ -2,38 +2,32 @@
 
 ## English
 
-Owner policy, 2026-12-17/18. Apply these rules whenever adding or updating comparison results in this repository.
+Owner-approved design, 2026-12-20. This supersedes the earlier complete-row exclusion policy.
 
-- Every row in the same comparison table must have every required case and column complete. For each comparison column, all rows must use identical denominators and evaluation conditions: method, suite/dataset version, problem set, scored count, token and thinking limits, context length, and harness version. If a column contains multiple cases (such as thinking off / thinking on), match the conditions for each corresponding case across all rows.
-- Never mix exception conditions (such as 40K thinking reruns), missing values, or mismatched denominators into the same comparison column. Footnotes, caveat notes, and parenthetical annotations do not make such a mixture acceptable.
-- Put exception experiments, partial runs, and results measured under different conditions in a separate section or in `results/` run records, outside the main comparison table.
-- Omit any row with missing, unmeasured, or pending required cells until all required measurements are complete. Do not add pending placeholders.
-- Keep `README.md` and `docs/README.ja.md` synchronized, together with `docs/operations.md` wherever it presents the current comparison.
-- The standard comparison model set is shared by `dgx-spark-local-llm` and `autonomy-agent-bench` (owner decision, 2026-12-18):
-  - Home Spark: DeepSeek-V4.1-Flash-1214 EXL3 1.55bpw.
-  - Home Spark: DeepSeek-V4.1-Flash-1214 1-bit (UD-IQ1_S).
-  - Office 2x Spark: DeepSeek-V4.1-Flash-1214.
-  - Qwen4-35B-A3B.
-  - Qwen3.8 Flash Next.
-  - Ornith.
-  - Claude Sonnet 5.5.
-- Evaluate the same model set in both repositories. A model without complete measurements under the common conditions is simply omitted from the comparison table until ready; do not invent results or add pending rows.
+- Keep the approved primary models together in one unified comparison table: Office two-node DeepSeek-V4.1-Flash-1214 (EXL3) and DeepSeek-V4-Flash-Vision-Exp; Home single-node DeepSeek-V4.1-Flash-1214 (EXL3 1.55bpw), Qwen4-35B-A3B and Qwen3.8-Flash-Next (FP4); Cloud Claude Sonnet 5.5.
+- Keep Ornith-1.5-35B-A3B, Qwen3.8-27B, Claude Haiku 5.5 and DeepSeek UD-IQ1_S 1-bit GGUF in a separate reference section.
+- Required columns: Model, Nodes, Context Limit, Basics (/150), Tool Eval (/100), Long (/4), Coding 4K off (/60), Coding 16K on (/60), Math (/24), Doc Review (/16), Decode Speed (single / multi tok/s).
+- Show deployment context limits in their own column and explain material differences in brief notes. Different context limits or unmeasured axes do not exclude a primary model.
+- Use exactly `-` for unmeasured, incomplete, unverified or inapplicable cells. Never fabricate, extrapolate, substitute another model/configuration, or infer a context limit from a successful input length.
+- Numerical cells in each quality column must use the same denominator, problem set, scoring method and corresponding token/thinking conditions. A normalized /100 label does not make different raw scoring denominators comparable. For Tool Eval, use the standard full suite and /138 points; explicitly label p1/p2/p4 and put incompatible cases as `-`, with their original scores in individual records only.
+- Do not substitute extended-thinking reruns, shortened Long cases or partial-run scores into standard columns. Footnotes cannot justify mismatched denominators. Keep such experiments in individual records or a separate section.
+- Math and Doc Review in the current primary table use thinking on, max_tokens=4096, axis v1.1.3 and prompt/grader v2. Include completed truncations in the full denominator and record them separately from missing attempts. Retain thinking-off results in individual records.
+- For decode speed, state metric, concurrency, trial aggregation and known protocol differences (including warmup). Do not present measurements with differing protocols as an identical-condition ranking. Preserve suite/harness versions and settings in source records; mark unverifiable quality results `-`.
+- Verify every new numerical result directly against raw files or existing repository records, with traceable source filenames and completion checks. Keep raw third-party data and machine-specific paths out of published files.
+- Keep README.md, docs/README.ja.md and any current comparison in docs/operations.md synchronized. Historical archives remain explicitly historical. Shared evaluation work with autonomy-agent-bench must not invent results to fill gaps.
 
 ## 日本語
 
-オーナー方針（2026-12-17/18）。このリポジトリで比較結果を追加・更新するときは、以下を適用する。
+オーナー承認（2026-12-20）。従来の「全セル完了まで行を除外する」方針を置き換える。
 
-- 同じ比較表に載せる全行は、必須の全ケース・全列が完了していなければならない。比較する同じ列では、全行の分母と評価条件（評価方法、スイート・データセットのバージョン、問題集合、採点件数、トークン上限・思考上限、コンテキスト長、ハーネスのバージョン）を一致させる。思考なし / 思考ありなど複数ケースを含む列では、対応する各ケースの条件を全行で一致させる。
-- 40K 思考での再実行などの例外条件、欠測値、分母の異なる結果を、同じ比較列に混在させない。脚注・但し書き・括弧書きを付けても認めない。
-- 例外実験・部分実行・条件の異なる結果は、主比較表の外にある別セクション、または `results/` の実行記録に置く。
-- 必須セルに欠測・未測定・計測待ちがある行は、全測定が完了するまで比較表から除外する。計測待ちのプレースホルダーも載せない。
-- `README.md` と `docs/README.ja.md` を同期し、`docs/operations.md` に現行比較を掲載する場合も同期する。
-- 標準比較モデル集合は `dgx-spark-local-llm` と `autonomy-agent-bench` で共通とする（オーナー決定、2026-12-18）。
-  - 自宅 Spark: DeepSeek-V4.1-Flash-1214 EXL3 1.55bpw。
-  - 自宅 Spark: DeepSeek-V4.1-Flash-1214 1-bit (UD-IQ1_S)。
-  - 会社 2x Spark: DeepSeek-V4.1-Flash-1214。
-  - Qwen4-35B-A3B。
-  - Qwen3.8 Flash Next。
-  - Ornith。
-  - Claude Sonnet 5.5。
-- 両リポジトリで同じモデル集合を評価する。共通条件での全測定が揃っていないモデルは、揃うまで比較表から除外する。結果の捏造や計測待ち行の追加はしない。
+- 主比較表は統一表とし、会社 2 台の DeepSeek-V4.1-Flash-1214 (EXL3)、DeepSeek-V4-Flash-Vision-Exp、自宅 1 台の DeepSeek-V4.1-Flash-1214 (EXL3 1.55bpw)、Qwen4-35B-A3B、Qwen3.8-Flash-Next (FP4)、クラウドの Claude Sonnet 5.5 を掲載する。
+- Ornith-1.5-35B-A3B、Qwen3.8-27B、Claude Haiku 5.5、DeepSeek UD-IQ1_S 1-bit GGUF は参考セクションに分離する。
+- 必須列: モデル、台数、Context上限、基礎 /150、Tool Eval /100、長文脈 /4、Coding 4K off /60、Coding 16K on /60、Math /24、Doc Review /16、Decode速度（1 並列 / 多並列 tok/s）。
+- Context上限は専用列に明記し、条件差を短い注記で説明する。上限の差や未測定軸だけを理由に主モデルの行を除外しない。
+- 未測定・未完了・未検証・非該当セルは必ず `-`。捏造、外挿、別モデル・別構成の値の転用は禁止。通過した入力長から上限を推定しない。
+- 同じ品質列の数値は分母、問題集合、採点方法、対応する生成上限・思考設定を揃える。正規化した /100 表記でも元の採点分母の違いは許容しない。Tool Eval は標準全件・138 点満点とし、p1/p2/p4 を明記。不整合ケースは `-` とし、元の得点は個別記録だけに残す。
+- 思考上限延長、短縮長文脈、部分実行の得点を標準列に代入しない。脚注でも分母不一致は正当化できない。別セクションまたは個別記録に保存する。
+- 現行主表の Math/Doc Review は思考あり、max_tokens=4096、軸 v1.1.3、プロンプト/採点 v2。完了した打ち切りは全対象の分母に含め、欠測と区別して記録。思考なしの結果も個別記録に残す。
+- Decode は指標、並列数、試行集約方法、ウォームアップ等の既知の手順差を明示し、手順の異なる値を同一条件の順位として扱わない。スイート/ハーネス版と設定を出典記録に保持し、未検証の品質値は `-`。
+- 新規数値は生データまたは既存リポジトリ記録と直接照合し、出典ファイル名と完了確認を残す。第三者の生データやマシン固有パスは公開ファイルに含めない。
+- README.md、docs/README.ja.md、docs/operations.md の現行比較を同期する。履歴は明示して保持。autonomy-agent-bench との共通評価でも欠測を捏造で埋めない。
