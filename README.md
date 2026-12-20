@@ -33,7 +33,7 @@ The following runs are kept outside the common-condition comparison table per [A
   - **Qwen3.8-27B** (1-node, coding-focused T1): Basics 94.0% (141/150), Tool Eval 94, Long context 4/4, Coding 30/60 (4K off) / 39/60 (16K on), recorded decode ≈78–123 tok/s (1 req) / ≈322 tok/s (8 combined).
 - **Qwen3.8 Flash Next FP4 QAD / TensorFold (1-node)** ([2026-10-18](results/2026-10-18/README.md)): Basics 142/150 (94.7%), Long context 4/4, Coding 38/60 (4K off) / 35/60 (16K on), end-to-end 52.4–52.7 tok/s (1-req; decode est. 53.3–53.8 tok/s). Omitted because Tool Eval scored 68/69 scenarios (TC-64 rejected `response_format` with HTTP 400) and DecodeBench was not run.
 - **Cloud reference** ([results/RESULTS.md](results/RESULTS.md)): Claude Sonnet 5.5 passed 148/150 (98.7%) on Basics and 55/60 on Coding; Claude Haiku 5.5 passed 150/150 (100%) on Basics and 54/60 on Coding.
-- **Standard model set**: `Qwen4-35B-A3B` is listed in [AGENTS.md](AGENTS.md) and will be added once all required measurements under the common conditions are complete.
+- **Qwen4-35B-A3B (1 node)**. The API context limit was 929,792 tokens. Basics 140/150, long context 4/4, LiveCodeBench 28/60 (4K thinking off) and 32/60 (16K thinking on), Tool Eval 89/100 (1 parallel), and DecodeBench 57.10 tok/s (1 request, mean of 2 trials). [2026-12-19 run record](results/2026-12-19/home-qwen4-35b-a3b.md)
 
 ## Repository Layout
 
