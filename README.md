@@ -6,34 +6,38 @@ Evaluation results, operating guidelines, and reproducible benchmarks for local 
 
 > This repository is still being prepared for wider use. The publication checklist is below.
 
-## Model Comparison & Operating Policy (Updated 26/12/19)
+## Model Comparison & Operating Policy (Updated 2026-12-20)
 
-Comparison-table rules are defined in [AGENTS.md](AGENTS.md). Every row in the comparison table below satisfies identical verified evaluation conditions across all columns: API context limit = 1,048,576 tokens, Basics = 150 questions, Tool Eval = v2.8.0 standard 69 scenarios (1-parallel), Long context = 4 original 32K/128K needle-update cases (through 147,376 input tokens), Coding = LiveCodeBench fixed 60 problems (4K thinking off / 16K thinking on, same manifest), DecodeBench = single-request number-sequence prompt (400 max tokens, 32 warmup, thinking off, 2 trials).
+The owner's approved model set is shown together under [AGENTS.md](AGENTS.md). Context limits are deployment settings, not measured usable lengths; differences do not exclude a model. `-` means unmeasured, unverified for this configuration, or incompatible with the column's conditions. No values are extrapolated.
 
-| Model | Nodes | Role | Basics (/150) | Tool Eval (/100) | Long context (/4) | Coding (/60, 4K off / 16K on) | DecodeBench (1 request) | Record |
-|---|---:|---|---|---|---|---|---|---|
-| DeepSeek-V4.1-Flash-1214 (Mia EXL3) | 2 | Long context and coding | 96.7% (145/150) | 92 | 4/4 | 35 / 50 | 126.2–127.4 tok/s | [2026-12-17](results/2026-12-17/README.md) |
-| DeepSeek-V4.1-Flash-1214 (Mia EXL3 1.55bpw) | 1 | Single-node DeepSeek | 94.7% (142/150) | 91 | 4/4 | 36 / 49 | 97.1–99.7 tok/s | [2026-12-19](results/2026-12-19/README.md) |
+| Model | Nodes | Context Limit (tokens) | Basics (/150) | Tool Eval (/100; p1 / p2 / p4) | Long (/4) | Coding 4K off (/60) | Coding 16K on (/60) | Math (/24) | Doc Review (/16) | Decode Speed (1x / multi tok/s) |
+|---|---:|---:|---|---|---|---|---|---|---|---|
+| DeepSeek-V4.1-Flash-1214 (EXL3, Office) | 2 | 1,048,576 | 145/150 | 92 / - / - | 4/4 | 35/60 | 50/60 | - | - | 126.17–127.39 / 190.71–193.36 (p8) |
+| DeepSeek-V4-Flash-Vision-Exp (Office) | 2 | - | 143/150 | - / 94 / 93 | 4/4 | 33/60 | 32/60 | 16/24 | 12/16 | 69.83–70.43 / 186.98–195.48 (p4) |
+| DeepSeek-V4.1-Flash-1214 (EXL3 1.55bpw, Home) | 1 | 1,048,576 | 142/150 | 91 / 90 / 91 | 4/4 | 36/60 | 49/60 | - | - | 97.06–99.71 / 169.25–170.08 (p4) |
+| Qwen4-35B-A3B (Home) | 1 | 929,792 | 140/150 | 89 / 91 / 87 | 4/4 | 28/60 | 32/60 | 19/24 | 14/16 | 57.05–57.15 / 149.19–154.16 (p4) |
+| Qwen3.8-Flash-Next (FP4, Home) | 1 | - | 142/150 | - / - / - | 4/4 | 38/60 | 35/60 | 19/24 | 12/16 | 98.09–99.62 / 101.66–106.67 (p4) |
+| Claude Sonnet 5.5 (Cloud) | - | - | 148/150 | - / - / - | - | 55/60 | - | - | - | - / - |
 
-- **Multi-request DecodeBench (by concurrency configuration)**:
-  - Mia EXL3 (2-node, 8 simultaneous client submissions): **190.7–193.4 tok/s** combined ([2026-12-17](results/2026-12-17/README.md)).
-  - Mia EXL3 1.55bpw (1-node, `--parallel 4`): **134.4–141.3 tok/s** (2 simultaneous client submissions) / **169.3–170.1 tok/s** (4 simultaneous client submissions) ([2026-12-19](results/2026-12-19/README.md)).
-- **1-bit quantization takeaway (single DGX Spark)**: Compared with the separate single-node UD-IQ1_S 1-bit GGUF run below, Mia EXL3 1.55bpw is **~11× faster** in single-request DecodeBench (97.1–99.7 vs 8.6–9.0 tok/s) and is configured for 1M context (tested through 147,376 input tokens, 4/4 passed) while maintaining comparable coding and tool quality.
-- **Keep T0 orchestration in the cloud.** Use cloud models for difficult design work and problem solving.
-- Run one model per system and keep at least 15% of total memory free.
-- See the [historical 2026-10 archive & result index](results/RESULTS.md) and [operating guidelines](docs/operations.md).
+- Sources: [Office EXL3](results/2026-12-17/README.md), [Office Vision](results/2026-12-20/office-deepseek-vision.md), [Home EXL3](results/2026-12-19/README.md), [Qwen4](results/2026-12-19/home-qwen4-35b-a3b.md), [Flash Next](results/2026-12-20/home-qwen38-flash-next.md), [Sonnet archive](results/RESULTS.md). Cloud node count is not applicable; its context limit and other missing axes are not recorded. Both EXL3 Math/Doc Review cells are unverified in these deployment records. Vision and Flash Next context limits are not established by the supplied raw records; a successful Long run does not establish a limit.
+- Basics uses the fixed suite; Long uses the original needle-update cases. Coding uses the fixed LiveCodeBench manifest, with separate output limits and thinking modes as labeled. Sonnet's recorded result belongs to the historical 4K-off run; no 16K-on value is inferred.
+- Tool Eval uses the standard suite and full scoring denominator. Entries are CLI scores for p1/p2/p4 (client concurrency). Vision p1 is excluded because its raw denominator differs; Flash Next has this issue at all three levels. Their reported scores are retained only in individual records. Office EXL3 p2/p4 were not recorded. Qwen4 p4 failed its safety gate; see the record.
+- Math and Doc Review use thinking on, max_tokens=4096, axis v1.1.3, prompt/grader v2. Denominators include truncations: Vision Math has 8 and Doc Review 1; Flash Next has 5 and 2; Qwen4 has 2 and 1, respectively. These are completed attempts, not missing measurements. Thinking-off values are kept in the individual records.
+- Decode speed is the range of recorded trials, with aggregate multi-request throughput and concurrency explicitly labeled. Concurrency differs across deployments. Qwen4 and Vision use the direct DecodeBench wave driver without a dedicated warmup; EXL3 uses a warmup. These are deployment measurements, not an identical-protocol speed ranking. Flash Next's supplied speed log does not establish its warmup procedure.
+- Keep difficult orchestration in the cloud, run one model per system, and retain memory headroom. See [operating guidelines](docs/operations.md).
 
-### Separate Results (Different Conditions / Historical / Partial Suites)
+### Reference Results
 
-The following runs are kept outside the common-condition comparison table per [AGENTS.md](AGENTS.md) because their context limits, server concurrency, archived protocol logs, or completed suites differ:
+Historical measurements and alternative quantizations remain separate from the approved primary model set. The coding pairs below are 4K off / 16K on; no extended-thinking rerun is substituted.
 
-- **DeepSeek-V4.1-Flash-1214 (UD-IQ1_S, 1-bit GGUF, 1-node)** ([2026-12-17–18](results/2026-12-17/home-deepseek-1bit.md)): llama.cpp with 131,072 context limit, 1 server slot, 16 CPU MoE layers. Basics 145/150 (96.7%), Tool Eval 88/100 (121/138), Coding 37/60 (4K off) / 48/60 (16K on, 40,577 s), DecodeBench 8.56–9.04 tok/s (1-req) / 8.84–8.90 tok/s (8 client requests queued on 1 slot). Omitted from the comparison table because its context limit is 131,072 and the two original 128K long-context cases (147K tokens) exceeded that limit and were not scored (shortened 124K inputs passed 2/2).
-- **October 2026 single-node T1 baseline** ([2026-10](results/RESULTS.md); context-length configuration, harness revision, and original decode request logs are not verified identical to December):
-  - **Ornith-1.5-35B-A3B** (1-node, **default always-on T1**): Basics 94.7% (142/150), Tool Eval 93, Long context 4/4, Coding 28/60 (4K off) / 33/60 (16K on), recorded decode ≈97 tok/s (1 req) / ≈345 tok/s (8 combined).
-  - **Qwen3.8-27B** (1-node, coding-focused T1): Basics 94.0% (141/150), Tool Eval 94, Long context 4/4, Coding 30/60 (4K off) / 39/60 (16K on), recorded decode ≈78–123 tok/s (1 req) / ≈322 tok/s (8 combined).
-- **Qwen3.8 Flash Next FP4 QAD / TensorFold (1-node)** ([2026-10-18](results/2026-10-18/README.md)): Basics 142/150 (94.7%), Long context 4/4, Coding 38/60 (4K off) / 35/60 (16K on), end-to-end 52.4–52.7 tok/s (1-req; decode est. 53.3–53.8 tok/s). Omitted because Tool Eval scored 68/69 scenarios (TC-64 rejected `response_format` with HTTP 400) and DecodeBench was not run.
-- **Cloud reference** ([results/RESULTS.md](results/RESULTS.md)): Claude Sonnet 5.5 passed 148/150 (98.7%) on Basics and 55/60 on Coding; Claude Haiku 5.5 passed 150/150 (100%) on Basics and 54/60 on Coding.
-- **Qwen4-35B-A3B (1 node)**. The API context limit was 929,792 tokens. Basics 140/150, long context 4/4, LiveCodeBench 28/60 (4K thinking off) and 32/60 (16K thinking on), Tool Eval 89/100 (1 parallel), and DecodeBench 57.10 tok/s (1 request, mean of 2 trials). [2026-12-19 run record](results/2026-12-19/home-qwen4-35b-a3b.md)
+| Model | Basics (/150) | Tool Eval (/100) | Long | Coding (/60; off / on) | Decode (1x / multi tok/s) | Record |
+|---|---|---|---|---|---|---|
+| Ornith-1.5-35B-A3B | 142/150 | 93 | 4/4 | 28 / 33 | ≈97 / ≈345 (p8) | [Archive](results/RESULTS.md) |
+| Qwen3.8-27B | 141/150 | 94 | 4/4 | 30 / 39 | ≈78–123 / ≈322 (p8) | [Archive](results/RESULTS.md) |
+| Claude Haiku 5.5 | 150/150 | - | - | 54 / - | - / - | [Archive](results/RESULTS.md) |
+| DeepSeek-V4.1-Flash-1214 (UD-IQ1_S, 1-bit GGUF) | 145/150 | 88 | 2/4 original cases; shortened inputs separate | 37 / 48 | 8.56–9.04 / 8.84–8.90 (p8 queued) | [Record](results/2026-12-17/home-deepseek-1bit.md) |
+
+The archive's original speed protocol is not fully verified. The 1-bit deployment has a lower context limit; shortened Long inputs do not replace the original cases. The [older Flash Next run](results/2026-10-18/README.md) remains a separate historical record.
 
 ## Repository Layout
 
