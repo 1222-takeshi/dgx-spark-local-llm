@@ -57,7 +57,7 @@ v2.8.0 の標準 69 シナリオを各条件で全件採点した。temperature=
 
 ### DecodeBench
 
-[sparkDash の DecodeBench](https://github.com/1222-takeshi/sparkDash/blob/9e3f01729a4e63dccc2b6b608e9e67d3168891b6/server/collectors/DecodeBench.js) を使用。数列プロンプト、思考なし、生成上限 400 トークン、ウォームアップ 32 トークン。
+`tools/decode.mjs` から [sparkDash の `runConcurrencyWave()`](https://github.com/1222-takeshi/sparkDash/blob/9e3f01729a4e63dccc2b6b608e9e67d3168891b6/server/collectors/DecodeBench.js#L290) を直接呼び出し、測定専用のウォームアップは実施しなかった。数列プロンプト、思考なし、生成上限 400 トークンで、全リクエストが上限に到達した。
 
 | 合計 decode（tok/s） | 1 並列 | 2 並列 | 4 並列 |
 |---|---:|---:|---:|
