@@ -12,30 +12,39 @@ export function prompt(p) {
   `Review this fictional specification. Report only deliberate defects, or an empty issues array if clean. JSON only: {"issues":[{"location":"S1","category":"contradiction","reason":"explanation"}]}. Location must be one section id where the defect is stated or becomes evident. Categories: ${CATEGORIES.join(', ')}. Use one issue per section/category pair; no extra keys.\n${Object.entries(p.sections).map(([k,v])=>`[${k}] ${v}`).join('\n')}`;
 }
 // JSON文字列の外側だけで思考タグを除去し、外側コンテナを一度だけ走査する。
-export function extractJSON(reply) {
- const source=String(reply);let text='',quoted=false,escaped=false,thinking=0;
+// proseQuotes=false では、コンテナ外（地の文）の引用符を文字列の開始とみなさない。
+function scanJSON(source,proseQuotes) {
+ let text='',quoted=false,escaped=false,thinking=0,depth=0;
  for(let i=0;i<source.length;i++) {
   const tail=source.slice(i),tag=!quoted&&tail.match(/^<(?:(\/)?think)\b[^>]*>/i);
   if(tag){thinking=tag[1]?Math.max(0,thinking-1):thinking+1;i+=tag[0].length-1;continue;}
   if(thinking)continue;
   const ch=source[i];text+=ch;
   if(quoted){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')quoted=false;}
-  else if(ch==='"')quoted=true;
+  else if(ch==='"')quoted=proseQuotes||depth>0;
+  else if(ch==='{'||ch==='[')depth++;
+  else if(ch==='}'||ch===']')depth=Math.max(0,depth-1);
  }
  const candidates=[];let stack=[],start=-1;quoted=false;escaped=false;
  for(let i=0;i<text.length;i++) {
   const ch=text[i];
   if(quoted){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')quoted=false;continue;}
-  if(ch==='"'){quoted=true;continue;}
+  if(ch==='"'){quoted=proseQuotes||stack.length>0;continue;}
   if(ch==='{'||ch==='['){if(!stack.length)start=i;stack.push(ch);}
   else if(ch==='}'||ch===']') {
    if(!stack.length)continue;
    if(stack.pop()!==(ch==='}'?'{':'['))break;
-   if(!stack.length){try{candidates.push(JSON.parse(text.slice(start,i+1)));}catch{}}
+   if(!stack.length){const raw=text.slice(start,i+1);try{candidates.push({raw,value:JSON.parse(raw)});}catch{}}
   }
  }
- if(!candidates.length)throw Error('No complete JSON object or array');
- return candidates.at(-1);
+ return candidates;
+}
+export function extractJSON(reply) {
+ const source=String(reply),strict=scanJSON(source,true).at(-1),lenient=scanJSON(source,false);
+ // 地の文の閉じていない引用符で候補を失う（または内側の断片だけになる）場合を補う。
+ const found=strict?lenient.findLast(c=>c.raw.includes(strict.raw))??strict:lenient.at(-1);
+ if(!found)throw Error('No complete JSON object or array');
+ return found.value;
 }
 
 const keys = (v, ks) => v && typeof v==='object' && !Array.isArray(v) && isDeepStrictEqual(Object.keys(v).sort(),ks.slice().sort());
@@ -103,11 +112,13 @@ export function summarize(meta, rows) {
  }
  return out;
 }
-// 比較は要求条件で揃える。実効値は表示のみで、厳密な実効条件同一性を主張しない。
+// 経路や通信形式を除く送信設定（生成上限・思考・サンプリング）。
+const generationSettings = c => {const {route,mode,stream,stream_options,...settings}=c.submitted;return settings;};
+// 比較は要求条件と送信設定で揃える。サーバー内部の実効値の同一性までは主張しない。
 export function comparisonKey(s) {
  const c=s.conditions;
  return hash({axis:s.axis,axisVersion:s.axisVersion,problemCount:s.problemCount,problemHash:s.problemHash,
-  promptHash:c.promptHash,systemHash:c.systemHash,promptVersion:c.promptVersion,graderVersion:c.graderVersion,requested:c.requested});
+  promptHash:c.promptHash,systemHash:c.systemHash,promptVersion:c.promptVersion,graderVersion:c.graderVersion,requested:c.requested,settings:generationSettings(c)});
 }
 const cell = v => String(v).replace(/\|/g,'\\|').replace(/[\r\n]/g,' ');
 export function comparisonTable(summaries) {
@@ -115,7 +126,7 @@ export function comparisonTable(summaries) {
  for(const s of summaries){
   if(!s.label||!axes.includes(s.axis)||!s.axisVersion||!s.problemHash||!Number.isInteger(s.problemCount)||s.problemCount<=0)throw Error('Summary missing comparison metadata');
   const c=s.conditions;
-  if(!c?.promptHash||!c.systemHash||!Number.isInteger(c.promptVersion)||!Number.isInteger(c.graderVersion)||!Number.isSafeInteger(c.requested?.maxTokens)||c.requested.maxTokens<=0)throw Error('Summary missing requested-condition metadata');
+  if(!c?.promptHash||!c.systemHash||!Number.isInteger(c.promptVersion)||!Number.isInteger(c.graderVersion)||!Number.isSafeInteger(c.requested?.maxTokens)||c.requested.maxTokens<=0||!c.submitted)throw Error('Summary missing requested-condition metadata');
   // 同ラベルの別条件は別の測定候補として保持する。
   if(!deployments.has(s.label))deployments.set(s.label,[]);
   deployments.get(s.label).push(s);
@@ -123,7 +134,7 @@ export function comparisonTable(summaries) {
  for(const [label,ss] of deployments){
   const byAxis=axes.map(axis=>ss.filter(s=>s.axis===axis));
   if(byAxis.some(a=>!a.length)){excluded.push(`${label}: missing required axis summary`);continue;}
-  // 各要求条件の組合せを別表にする。同じ軸・要求条件の重複は曖昧なので除外。
+  // 各条件の組合せを別表にする。同じ軸・条件の重複は曖昧なので除外。
   const combinations=byAxis.reduce((acc,items)=>acc.flatMap(a=>items.map(s=>[...a,s])),[[]]);
   for(const pair of combinations){
    const reasons=[];
@@ -135,18 +146,18 @@ export function comparisonTable(summaries) {
     if(!Number.isInteger(s.passed)||s.passed<0||s.passed>s.problemCount)reasons.push(`${s.axis}: invalid pass count`);
     if(s.axis==='doc_review'&&['precision','recall','f1'].some(k=>!Number.isFinite(s[k])||s[k]<0||s[k]>1))reasons.push('doc_review: missing or invalid micro metrics');
    }
-   if(new Set(pair.map(s=>hash({systemHash:s.conditions.systemHash,promptVersion:s.conditions.promptVersion,graderVersion:s.conditions.graderVersion,requested:s.conditions.requested}))).size!==1)reasons.push('inconsistent requested settings across axes');
+   if(new Set(pair.map(s=>hash({systemHash:s.conditions.systemHash,promptVersion:s.conditions.promptVersion,graderVersion:s.conditions.graderVersion,requested:s.conditions.requested,settings:generationSettings(s.conditions)}))).size!==1)reasons.push('inconsistent requested settings across axes');
    if(new Set(pair.map(s=>`${s.model}|${s.backend}`)).size!==1)reasons.push('inconsistent model/backend across axes');
    if(reasons.length){excluded.push(`${label}: ${reasons.join('; ')}`);continue;}
    const k=hash(pair.map(comparisonKey));if(!groups.has(k))groups.set(k,[]);groups.get(k).push(pair);
   }
  }
- const tables=[...groups].map(([k,pairs])=>`Group ${k} (target conditions; ${pairs[0].map(s=>`${s.axis} v${s.axisVersion}: ${s.problemCount} problems`).join('; ')})\n\n| Deployment | Model | Backend route | Effective settings | reasoning_math pass/N | doc_review pass/N (perfect documents) | doc_review micro P | R (= exact-issue recall) | F1 | Errors |\n|---|---|---|---|---|---|---|---|---|---|\n`+
+ const tables=[...groups].map(([k,pairs])=>`Group ${k} (target conditions and submitted settings; ${pairs[0].map(s=>`${s.axis} v${s.axisVersion}: ${s.problemCount} problems`).join('; ')})\n\n| Deployment | Model | Backend route | Effective settings | reasoning_math pass/N | doc_review pass/N (perfect documents) | doc_review micro P | R (= exact-issue recall) | F1 | Errors |\n|---|---|---|---|---|---|---|---|---|---|\n`+
   pairs.map(pair=>{
    const [m,d]=pair;
    const route=s=>s.conditions.submitted?.route??s.conditions.effective?.route??s.backend;
    const settings=s=>s.backend==='claude'?'CLI default (output limit 4096 via env)':s.backend==='openai'?
-    (s.conditions.submitted?`temperature=${s.conditions.submitted.temperature}, top_p=${s.conditions.submitted.top_p}, seed=${s.conditions.submitted.seed}, max_tokens=${s.conditions.submitted.max_tokens}, thinking=${s.conditions.submitted.chat_template_kwargs?.enable_thinking===false?'off':'unspecified'}`:'submission not recorded'):
+    `temperature=${s.conditions.submitted.temperature}, top_p=${s.conditions.submitted.top_p}, seed=${s.conditions.submitted.seed}, max_tokens=${s.conditions.submitted.max_tokens}, thinking=${s.conditions.submitted.chat_template_kwargs?.enable_thinking===false?'off':'unspecified'}`:
     `mock (${s.conditions.submitted?.mode??s.conditions.effective?.mode??s.model})`;
    const display=fn=>{const values=pair.map(fn);return values[0]===values[1]?values[0]:pair.map((s,i)=>`${s.axis}: ${values[i]}`).join('; ');};
    return '| '+[m.label,m.model,display(route),display(settings),`${m.passed}/${m.problemCount}`,`${d.passed}/${d.problemCount}`,d.precision.toFixed(4),d.recall.toFixed(4),d.f1.toFixed(4),0].map(cell).join(' | ')+' |';

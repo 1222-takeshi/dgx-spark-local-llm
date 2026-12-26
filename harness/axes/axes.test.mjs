@@ -71,18 +71,19 @@ test('latest retry only; missing/error gold remains recall denominator',()=>{
  const rows=[{id:p.id,...grade(p,{reply:'bad'})},{id:p.id,...grade(p,mock(p,'perfect'))}];
  const s=summarize(m,rows);assert.equal(s.completed,1);assert.equal(s.graded,1);assert.deepEqual(s.errors,{});assert.equal(s.tp,1);assert.equal(s.fn,s.goldIssues-1);assert.equal(s.missing,15);
 });
-const complete=(axis,label='office-deepseek',backend='openai')=>{
+const complete=(axis,label='spark-2node-deepseek',backend='openai')=>{
  const meta={...metadata(axis,{systemHash:'system',promptVersion:2,promptHash:'prompt-'+axis,graderVersion:2,requested:{maxTokens:4096},submitted:submittedSettings(backend),effective:{route:backend}}),label,model:'model',backend};
  return {...summarize(meta,suites[axis].map(p=>({id:p.id,...grade(p,mock(p,'perfect'))})))};
 };
 test('comparison combines axes and routes by requested conditions',()=>{
  const pair=[complete('reasoning_math'),complete('doc_review')];
  const cli=pair.map(s=>({...s,label:'claude-sonnet',backend:'claude',conditions:{...s.conditions,submitted:submittedSettings('claude'),effective:{route:'claude-cli'}}}));
- const home=pair.map(s=>({...s,label:'home-deepseek'}));
- const table=comparisonTable([...pair,...cli,...home]);
- assert.equal((table.match(/Group /g)||[]).length,1);assert.ok(table.includes('24/24'));assert.ok(table.includes('16/16'));assert.ok(table.includes('CLI default'));
- assert.ok(table.includes('home-deepseek'));assert.ok(table.includes('office-deepseek'));assert.ok(table.includes('claude-sonnet'));
- assert.equal(comparisonKey(pair[0]),comparisonKey(cli[0]));
+ const oneNode=pair.map(s=>({...s,label:'spark-1node-deepseek'}));
+ const table=comparisonTable([...pair,...cli,...oneNode]);
+ assert.equal((table.match(/Group /g)||[]).length,2);assert.ok(table.includes('24/24'));assert.ok(table.includes('16/16'));assert.ok(table.includes('CLI default'));
+ assert.ok(table.includes('spark-1node-deepseek'));assert.ok(table.includes('spark-2node-deepseek'));assert.ok(table.includes('claude-sonnet'));
+ assert.notEqual(comparisonKey(pair[0]),comparisonKey(cli[0]));
+ assert.equal(comparisonKey(pair[0]),comparisonKey(oneNode[0]));
  assert.ok(table.includes('reasoning_math v1.1.3: 24 problems; doc_review v1.1.3: 16 problems'));
  assert.ok(table.includes('| claude-cli | CLI default (output limit 4096 via env) |'));
  assert.ok(table.includes('temperature=0, top_p=1, seed=1234, max_tokens=4096, thinking=off'));
@@ -97,6 +98,33 @@ test('comparison combines axes and routes by requested conditions',()=>{
  }
  assert.equal(hash({a:1,b:2}),hash({b:2,a:1}));assert.notEqual(hash('a  b'),hash('a b'));
 });
+test('submitted thinking and sampling settings separate comparison groups',()=>{
+ const pair=[complete('reasoning_math'),complete('doc_review')];
+ const groups=table=>(table.match(/Group /g)||[]).length;
+ const relabel=(label,change)=>pair.map(s=>({...s,label,conditions:{...s.conditions,submitted:{...s.conditions.submitted,...change}}}));
+ for(const change of [{temperature:0.7},{top_p:0.9},{seed:1},{max_tokens:8192},{chat_template_kwargs:{enable_thinking:true}}]){
+  assert.equal(groups(comparisonTable([...pair,...relabel('other',change)])),2,JSON.stringify(change));
+  // 同じラベルの別設定は重複扱いにせず、軸をまたいで混ぜない。
+  const same=comparisonTable([...pair,...relabel(pair[0].label,change)]);
+  assert.equal(groups(same),2);assert.equal((same.match(/^\| spark-2node-deepseek \|/gm)||[]).length,2);assert.ok(!same.includes('duplicate summary'));
+  const mixed=comparisonTable([pair[0],relabel(pair[0].label,change)[1]]);
+  assert.equal(groups(mixed),0);assert.ok(mixed.includes('inconsistent requested settings'));
+ }
+ assert.equal(groups(comparisonTable([...pair,...relabel('other',{route:'other-route'})])),1);
+ assert.throws(()=>comparisonTable([pair[0],{...pair[1],conditions:{...pair[1].conditions,submitted:undefined}}]));
+});
+test('unmatched double quote in prose before JSON does not cause parse_error',()=>{
+ assert.deepEqual(extractJSON('The 6" limit applies. {"a":1}'),{a:1});
+ assert.deepEqual(extractJSON('The 6" limit\n```json\n[{"a":"b"}]\n```'),[{a:'b'}]);
+ assert.deepEqual(extractJSON('6" rule <think>draft {</think> {"a":2}'),{a:2});
+ assert.deepEqual(extractJSON('6" {"t":"[1]"}'),{t:'[1]'});
+ assert.deepEqual(extractJSON('Start with "{" then {"a":1}'),{a:1});
+ assert.deepEqual(extractJSON('{"a":1} not "[2]"'),{a:1});
+ assert.deepEqual(extractJSON('{"draft":[1]} final: [1]'),[1]);
+ assert.throws(()=>extractJSON('6" {"draft":{"x":5}'));
+ const p={axis:'reasoning_math',schema:{x:'number'},gold:{x:5}};
+ assert.equal(grade(p,{reply:'A 6" pipe. {"x":5}'}).status,'pass');
+});
 test('comparison rejects summaries without requested metadata',()=>{
  const m=complete('reasoning_math'),d=complete('doc_review');
  assert.throws(()=>comparisonTable([m,{...d,conditions:{...d.conditions,promptHash:undefined}}]));
@@ -105,10 +133,10 @@ test('comparison rejects summaries without requested metadata',()=>{
 test('incomplete and ambiguous deployments are diagnostic only',()=>{
  const m=complete('reasoning_math'),d=complete('doc_review');
  for(const broken of [{...d,missing:1},{...d,errors:{parse_error:1}},{...d,graded:15},{...d,precision:undefined},{...d,passed:undefined}]){
-  const table=comparisonTable([m,broken]);assert.ok(table.includes('Excluded deployments'));assert.ok(!table.includes('| office-deepseek |'));
+  const table=comparisonTable([m,broken]);assert.ok(table.includes('Excluded deployments'));assert.ok(!table.includes('| spark-2node-deepseek |'));
  }
  assert.ok(comparisonTable([m,{...d,conditions:{...d.conditions,requested:{maxTokens:8192}}}]).includes('inconsistent requested settings'));
- assert.ok(!comparisonTable([m]).includes('| office-deepseek |'));
+ assert.ok(!comparisonTable([m]).includes('| spark-2node-deepseek |'));
  assert.ok(comparisonTable([m,d,d]).includes('duplicate summary'));
 });
 test('endpoint and CLI isolation options',()=>{

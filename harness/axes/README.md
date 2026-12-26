@@ -19,11 +19,11 @@ node harness/axes/runner.mjs mock perfect .tmp/axes-v11/math.jsonl reasoning_mat
 node harness/axes/runner.mjs mock perfect .tmp/axes-v11/review.jsonl doc_review mock-control
 node harness/axes/compare.mjs .tmp/axes-v11/math.jsonl.summary.json .tmp/axes-v11/review.jsonl.summary.json
 
-BASE_URL=http://localhost:8888/v1 AXES_LABEL=office-deepseek node harness/axes/runner.mjs openai '<model-id>' .tmp/axes-v11/office-math.jsonl reasoning_math
-BASE_URL=http://localhost:8888/v1 AXES_LABEL=office-deepseek node harness/axes/runner.mjs openai '<model-id>' .tmp/axes-v11/office-review.jsonl doc_review
+BASE_URL=http://localhost:8888/v1 AXES_LABEL=spark-2node-deepseek node harness/axes/runner.mjs openai '<model-id>' .tmp/axes-v11/spark-2node-math.jsonl reasoning_math
+BASE_URL=http://localhost:8888/v1 AXES_LABEL=spark-2node-deepseek node harness/axes/runner.mjs openai '<model-id>' .tmp/axes-v11/spark-2node-review.jsonl doc_review
 AXES_LABEL=claude-sonnet node harness/axes/runner.mjs claude '<model-id>' .tmp/axes-v11/claude-math.jsonl reasoning_math
 AXES_LABEL=claude-sonnet node harness/axes/runner.mjs claude '<model-id>' .tmp/axes-v11/claude-review.jsonl doc_review
-node harness/axes/compare.mjs .tmp/axes-v11/office-math.jsonl.summary.json .tmp/axes-v11/office-review.jsonl.summary.json .tmp/axes-v11/claude-math.jsonl.summary.json .tmp/axes-v11/claude-review.jsonl.summary.json
+node harness/axes/compare.mjs .tmp/axes-v11/spark-2node-math.jsonl.summary.json .tmp/axes-v11/spark-2node-review.jsonl.summary.json .tmp/axes-v11/claude-math.jsonl.summary.json .tmp/axes-v11/claude-review.jsonl.summary.json
 ```
 
 `BASE_URL` は `/v1` 有無の両方を受理。`API_KEY` は環境変数で渡し、出力には残さない。
@@ -33,7 +33,7 @@ node harness/axes/compare.mjs .tmp/axes-v11/office-math.jsonl.summary.json .tmp/
 
 ## プロンプト・比較目標条件・送信設定
 
-`conditions.requested` は比較の目標条件（target conditions）であり、実際の送信値を意味しない。比較キーには従来どおりこの目標条件を使い、Claude Sonnet 5.5（claude CLI）とDeepSeek（OpenAI互換API）を同じ表に並べる。
+`conditions.requested` は比較の目標条件（target conditions）であり、実際の送信値を意味しない。比較キーには目標条件と送信設定（`conditions.submitted` の思考・サンプリング・生成上限）の両方を使う。そのためClaude Sonnet 5.5（claude CLI、CLI既定）とDeepSeek（OpenAI互換API）は別の表になる。
 `conditions.submitted` は実際に渡す設定を記録する。Claudeは `env.CLAUDE_CODE_MAX_OUTPUT_TOKENS="4096"` のみを指定し、temperature/top_p/seed/thinkingは `not sent (CLI default)` と記録する。OpenAIはリクエスト本文のtemperature/top_p/seed/max_tokens/stream/stream_options/chat_template_kwargsをそのまま記録する。modelとmessagesは既存のモデル名・プロンプト記録で特定する。mockは経路とモードのみ記録する。
 表のBackend routeとEffective settingsは短いテキストで表示する。Effective settingsは送信設定またはCLI既定を表し、サーバー内部の実効値の観測ではない。グループ見出しには軸バージョンと各軸の問題数を表示する。
 
@@ -45,12 +45,12 @@ Claudeは既存basics同様の `claude -p --model` を使い、tools・設定ソ
 出力上限は環境変数 `CLAUDE_CODE_MAX_OUTPUT_TOKENS=4096` を渡す。
 CLIではtemperature/top_p/seed/思考設定をAPIと同じ値に固定できないため、CLI既定として明記する。
 CLI出力トークン数が4096以上なら保守的に打切りとする。実際の終了理由が得られないCLI版では短い打切りを検出できない場合がある。
-**両経路の実効条件は異なる**。この追加ハーネスでは今回の指定に従い目標条件で比較し、同じ表の情報列に経路と実効設定を表示する。temperature/top_p/seed/thinkingを制御できないClaude CLIは `CLI default` と表示する。
+**両経路の実効条件は異なる**。送信設定が異なるため両経路は別の表にし、情報列に経路と実効設定を表示する。temperature/top_p/seed/thinkingを制御できないClaude CLIは `CLI default` と表示する。
 モデル側がリクエスト設定を尊重したかはハーネスだけでは検証できない。
 
 ## 採点規則
 
-JSON文字列の外にある `<think>...</think>` のみを除去（閉じていなければ以降をすべて除去）。文字列内のエスケープ・括弧を考慮して、最後の完全なトップレベルJSONオブジェクトまたは配列を抽出する。
+JSON文字列の外にある `<think>...</think>` のみを除去（閉じていなければ以降をすべて除去）。文字列内のエスケープ・括弧を考慮して、最後の完全なトップレベルJSONオブジェクトまたは配列を抽出する。地の文の閉じていない引用符で抽出できない場合は、コンテナ外の引用符を無視して走査し直す。
 フェンスや前後説明は許容。抽出後は各軸の厳密なスキーマを検査する。外側コンテナが未完なら、内側の完全な断片も採用しない。後続に不完全なJSONがあっても、それ以前の最後の完全なトップレベルJSONを採用する。括弧の対応が壊れた場合はその位置で走査を止め、それ以前の完全な候補のみを使う。JSON文字列内のthinkタグは保存する。
 
 計算・推論は問題ごとの固定キー・型に従うJSONオブジェクト。余分なキー、数値文字列は不許可。
@@ -86,13 +86,13 @@ summaryは完了・採点済み・完全一致数、全問題数、未実施数�
 JSONLの壊れた行・改行のない末尾は自動修復せず拒否し、元ファイルを保持して別出力先を指定する。
 同じ出力への複数runner同時起動は非対応。
 
-比較スクリプトはdeploymentラベルを行として、両軸を1枚の表にまとめる。同じモデルIDでも `office-deepseek` / `home-deepseek` のように別ラベルを使う。ラベル違いの出力再利用は実行キーで拒否する。BASE_URLとAPI_KEYは保存しない。
+比較スクリプトはdeploymentラベルを行として、両軸を1枚の表にまとめる。同じモデルIDでも `spark-2node-deepseek` / `spark-1node-deepseek` のように別ラベルを使う。ラベル違いの出力再利用は実行キーで拒否する。BASE_URLとAPI_KEYは保存しない。
 
-各軸に対応する軸バージョン・問題数・問題ハッシュ・prompt hash・system hash・prompt/grader version・全要求設定（maxTokensを含む）が一致するdeploymentだけ同じ表にする。目標条件が違えば別表にする。実効設定、経路、timeoutはグループキーに含めない。同一deploymentの両軸ではsystem hash・prompt/grader version・要求設定を揃え、異なる場合は診断欄へ除外する。問題とuser promptのhashは軸固有である。各軸の完全な目標条件の組を表のグループキーとする。
+各軸に対応する軸バージョン・問題数・問題ハッシュ・prompt hash・system hash・prompt/grader version・全要求設定（maxTokensを含む）と送信設定（temperature/top_p/seed/生成上限/思考）が一致するdeploymentだけ同じ表にする。目標条件か送信設定が違えば別表にする。経路、通信形式（stream）、mockのモード、timeoutはグループキーに含めない。送信設定の記録がないsummaryはエラーにする。同一deploymentの両軸ではsystem hash・prompt/grader version・要求設定・送信設定を揃え、異なる場合は診断欄へ除外する。問題とuser promptのhashは軸固有である。各軸の目標条件と送信設定の組を表のグループキーとする。
 
 両軸とも `missing=0`、エラーなし、`graded=problemCount` のdeploymentのみ最終表に掲載する。片軸欠落、不完全測定、重複summary、軸間でモデルやbackendが異なるラベルは表外の診断一覧に理由を表示する。partial mockの通常誤答は採点済みなので掲載可能。
 
-**目標条件の比較と厳密な実効パラメータ一致は別である。** PR #49（`docs/agents-md-strict-table`）の厳密な比較表ルールは、対応列の評価条件・分母を一致させ、注記で条件差を許容しない。このハーネスのCLI/API横断表は、今回指定された目標条件比較の方針であり、CLI既定値とAPI指定値の実効同一性を保証しない。そのため厳密な実効条件同一の比較表として転用できない。トップREADMEや既存比較結果には反映しない。
+**送信設定の一致と実効パラメータの一致は別である。** PR #49（`docs/agents-md-strict-table`）の厳密な比較表ルールは、対応列の評価条件・分母を一致させ、注記で条件差を許容しない。このハーネスは送信設定が一致する実行だけを同じ表にするが、サーバー内部の実効値（CLI既定を含む）は検証できない。トップREADMEや既存比較結果には反映しない。
 
 ## オフライン検証
 
