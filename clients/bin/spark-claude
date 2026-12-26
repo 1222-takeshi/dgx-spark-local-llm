@@ -8,46 +8,133 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/spark-env.sh"
 spark_load_env
 
-SETTINGS="$(mktemp "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/spark-claude.XXXXXX")"
-trap 'rm -f "$SETTINGS"' EXIT INT TERM
-chmod 600 "$SETTINGS"
+# The supervisor is passed with `python3 -c` rather than on stdin or /dev/fd/N:
+# stdin stays the caller's own (the CLI inherits it unchanged), and no /dev/fd
+# path is opened, which did not run the script under macOS bash 3.2.
+# `-I` keeps the current directory off sys.path, so a project's json.py or
+# signal.py cannot replace the standard library inside the process that holds the key.
+# `read -d ''` fails at EOF by design, hence `|| true` under `set -e`.
+IFS= read -r -d '' supervisor <<'PY' || true
+import json
+import os
+import shlex
+import signal
+import subprocess
+import sys
+import tempfile
+import time
 
-python3 - "$SETTINGS" "$SPARK_BASE_URL" "$SPARK_MODEL" "$SPARK_TOKEN_FILE" "$SPARK_CONFIG_DIR" "$SPARK_DENY_READ" <<'PY'
-import json, os, shlex, sys
-path, base_url, model, token_file, config_dir, extra_deny = sys.argv[1:]
-# The worker must not read credentials or private benchmark material.
-# Claude Code permission rules write absolute paths as "//abs/path".
-denied = [config_dir, os.path.expanduser("~/.ssh")] + [p for p in extra_deny.split(":") if p]
-deny_rules = [f"{tool}(/{os.path.abspath(p)}/**)" for p in denied for tool in ("Read", "Edit")]
-env = {
-    "ANTHROPIC_BASE_URL": base_url,
-    "ANTHROPIC_MODEL": model,
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": model,
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": model,
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": model,
-    "CLAUDE_CODE_SUBAGENT_MODEL": model,
-    "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "262144",
-    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "16384",
-    "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
-    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-    "DISABLE_TELEMETRY": "1",
-    "DISABLE_ERROR_REPORTING": "1",
-    "DISABLE_AUTOUPDATER": "1",
-    "API_TIMEOUT_MS": "900000",
-}
-settings = {
-    "apiKeyHelper": "cat " + shlex.quote(token_file),
-    "env": env,
-    "permissions": {"deny": deny_rules},
-    "skipWebFetchPreflight": True,
-}
-with open(path, "w", encoding="utf-8") as handle:
-    json.dump(settings, handle)
+base_url, model, token_file, config_dir, extra_deny = sys.argv[1:6]
+args = sys.argv[6:]
+child = None
+stop_signal = None
+stop_deadline = None
+# SIGKILL fires 2 s after the first stop signal; the rest is grace before giving up on the group.
+STOP_WAIT = 5.0
+
+
+def signal_child(signum):
+    try:
+        os.killpg(child.pid, signum)
+    except (ProcessLookupError, PermissionError):
+        # PermissionError: macOS refuses to signal a group whose leader is an unreaped zombie.
+        pass
+
+
+def group_alive():
+    try:
+        os.killpg(child.pid, 0)
+    except (ProcessLookupError, PermissionError):
+        # PermissionError: macOS refuses a group that only has unreaped zombies (see signal_child).
+        return False
+    # Linux still reports a zombie-only group as alive, so the caller must bound the wait.
+    return True
+
+
+def stop(signum, _frame):
+    global stop_signal, stop_deadline
+    if stop_signal is None:
+        stop_signal = signum
+        stop_deadline = time.monotonic() + STOP_WAIT
+        if child is not None:
+            signal_child(signum)
+            signal.alarm(2)
+
+
+for signum in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+    signal.signal(signum, stop)
+signal.signal(signal.SIGALRM, lambda *_: signal_child(signal.SIGKILL))
+os.umask(0o077)
+runtime = os.getenv("XDG_RUNTIME_DIR") or os.getenv("TMPDIR") or "/tmp"
+fd, settings_path = tempfile.mkstemp(prefix="spark-claude.", dir=runtime)
+try:
+    # The worker must not read credentials or private benchmark material.
+    # Claude Code permission rules write absolute paths as "//abs/path".
+    denied = [config_dir, os.path.expanduser("~/.ssh")] + [p for p in extra_deny.split(":") if p]
+    deny_rules = [f"{tool}(/{os.path.abspath(p)}/**)" for p in denied for tool in ("Read", "Edit")]
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")}
+    settings = {
+        "apiKeyHelper": "cat " + shlex.quote(token_file),
+        "env": {
+            "ANTHROPIC_BASE_URL": base_url,
+            "ANTHROPIC_MODEL": model,
+            "ANTHROPIC_DEFAULT_OPUS_MODEL": model,
+            "ANTHROPIC_DEFAULT_SONNET_MODEL": model,
+            "ANTHROPIC_DEFAULT_HAIKU_MODEL": model,
+            "CLAUDE_CODE_SUBAGENT_MODEL": model,
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "262144",
+            "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "16384",
+            "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+            "DISABLE_TELEMETRY": "1",
+            "DISABLE_ERROR_REPORTING": "1",
+            "DISABLE_AUTOUPDATER": "1",
+            "API_TIMEOUT_MS": "900000",
+        },
+        "permissions": {"deny": deny_rules},
+        "skipWebFetchPreflight": True,
+    }
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        json.dump(settings, handle)
+    os.chmod(settings_path, 0o600)
+
+    if stop_signal is not None:
+        sys.exit(128 + stop_signal)
+    try:
+        child = subprocess.Popen(
+            ["claude", "--bare", "--settings", settings_path,
+             "--strict-mcp-config", "--model", model, *args],
+            env=env, start_new_session=True,
+        )
+    except FileNotFoundError:
+        # Keep the status that `env claude` returned before this wrapper managed the child.
+        print("spark-claude: claude not found on PATH", file=sys.stderr)
+        sys.exit(127)
+    # A signal can arrive while Popen is still creating the child.
+    if stop_signal is not None:
+        signal_child(stop_signal)
+        signal.alarm(2)
+
+    with child:
+        status = child.wait()
+    if stop_signal is not None:
+        # The CLI's own children share its process group and may outlive it. Keep the
+        # SIGKILL alarm armed and wait for the group to empty. Give up at the deadline
+        # (e.g. zombies nobody reaps, or a process stuck in D state) so the temporary
+        # settings are still removed and the wrapper exits.
+        while group_alive() and time.monotonic() < stop_deadline:
+            time.sleep(0.05)
+        signal.alarm(0)
+        sys.exit(128 + stop_signal)
+    signal.alarm(0)
+    sys.exit(status if status >= 0 else 128 - status)
+finally:
+    try:
+        os.unlink(settings_path)
+    except FileNotFoundError:
+        pass
 PY
 
-set +e
-env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL \
-  claude --bare --settings "$SETTINGS" --strict-mcp-config --model "$SPARK_MODEL" "$@"
-status=$?
-set -e
-exit "$status"
+exec python3 -I -c "$supervisor" "$SPARK_BASE_URL" "$SPARK_MODEL" "$SPARK_TOKEN_FILE" \
+  "$SPARK_CONFIG_DIR" "$SPARK_DENY_READ" "$@"

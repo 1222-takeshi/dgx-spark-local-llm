@@ -254,6 +254,58 @@ test('wrong token mode CLI exits 2 and never prints the token',async(t)=>{
  assert.ok(!cli.err.includes(TOKEN));
 });
 
+test('loadConfig rejects malformed base URLs without contacting anything',(t)=>{
+ for(const base of ['http://','http://:18888','http://ho_st:18888','http://spark.invalid:abc','http://spark.invalid:','https://spark.invalid:','http://spark.invalid:18888:1']){
+  const d=cfgDir('SPARK_LLM_BASE_URL='+base+'\n',TOKEN);
+  t.after(()=>rmSync(d,{recursive:true,force:true}));
+  assert.throws(()=>loadConfig(d),err=>
+   /invalid SPARK_LLM_BASE_URL/.test(err.message)&&!err.message.includes(TOKEN),base);
+ }
+});
+
+test('loadConfig accepts the base URL forms spark-env.sh accepts',(t)=>{
+ for(const base of ['http://spark.invalid','https://spark.invalid:18888','http://127.0.0.1:8000']){
+  const d=cfgDir('SPARK_LLM_BASE_URL='+base+'\n',TOKEN);
+  t.after(()=>rmSync(d,{recursive:true,force:true}));
+  assert.equal(loadConfig(d).base_url,base);
+ }
+});
+
+test('CLI exits 2 on config and token errors before any connection and never leaks the token',async(t)=>{
+ const freshDir=()=>{
+  const d=mkdtempSync(join(tmpdir(),'doctor-cfg-'));
+  t.after(()=>rmSync(d,{recursive:true,force:true}));
+  return d;
+ };
+ const cases=[
+  ['missing config dir',()=>join(freshDir(),'absent'),/missing .*\/env/],
+  ['missing env file',()=>{
+   const d=freshDir(); writeFileSync(join(d,'token'),TOKEN); chmodSync(join(d,'token'),0o600); return d;
+  },/missing .*\/env/],
+  ['missing base URL',()=>cfgDir('SPARK_LLM_MODEL=x\n',TOKEN),/SPARK_LLM_BASE_URL/],
+  ['invalid base URL scheme',()=>cfgDir('SPARK_LLM_BASE_URL=ftp://spark.invalid\n',TOKEN),/invalid SPARK_LLM_BASE_URL/],
+  ['invalid base URL empty port',()=>cfgDir('SPARK_LLM_BASE_URL=http://spark.invalid:\n',TOKEN),/invalid SPARK_LLM_BASE_URL/],
+  ['invalid base URL path',()=>cfgDir('SPARK_LLM_BASE_URL=http://spark.invalid/path\n',TOKEN),/invalid SPARK_LLM_BASE_URL/],
+  ['missing token file',()=>{
+   const d=cfgDir('SPARK_LLM_BASE_URL=http://spark.invalid\n',TOKEN);
+   rmSync(join(d,'token')); return d;
+  },/missing or not mode 600/],
+  ['empty token file',()=>cfgDir('SPARK_LLM_BASE_URL=http://spark.invalid\n',''),/is empty/],
+  ['wrong token mode',()=>{
+   const d=cfgDir('SPARK_LLM_BASE_URL=http://spark.invalid\n',TOKEN);
+   chmodSync(join(d,'token'),0o644); return d;
+  },/must be mode 600/],
+ ];
+ for(const [name,make,pattern] of cases){
+  const d=make(); t.after(()=>rmSync(d,{recursive:true,force:true}));
+  const cli=await runCli(d);
+  assert.equal(cli.code,2,name);
+  assert.equal(cli.out,'',name);
+  assert.match(cli.err,pattern,name);
+  assert.ok(!cli.out.includes(TOKEN)&&!cli.err.includes(TOKEN),'token leaked: '+name);
+ }
+});
+
 test('CLI prints 7/7 ok and exits 0',async(t)=>{
  const m=await startMock({}); t.after(()=>m.close());
  const d=cfgDir('SPARK_LLM_BASE_URL='+m.base+'\nSPARK_LLM_MODEL='+MODEL+'\n',TOKEN); t.after(()=>rmSync(d,{recursive:true,force:true}));

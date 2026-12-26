@@ -1,48 +1,82 @@
 # dgx-spark-local-llm
 
-NVIDIA DGX Spark（1 台・複数台構成）で動かすローカル LLM の基本課題ベンチ（基礎・Tool Eval・長文脈・コーディング・速度）の結果、運用方針、再現用ハーネスをまとめるリポジトリ。
+[日本語版 (Japanese)](docs/README.ja.md)
 
-> 状態: 整備中（private）。公開前チェックリストは下記。
+Evaluation results, operating guidelines, and reproducible benchmarks for local LLMs running on **one or two** NVIDIA DGX Spark systems (GB10, 128 GB of unified memory each).
 
-## 結論（2026-10-12 時点）
+> This repository is still being prepared for wider use. The publication checklist is below.
 
-| モデル | 役割 | 基礎 | Tool Eval | 長文脈 | コーディング（思考なし / 16K思考） | 速度（1本 / 8本合計） |
+## Model Comparison & Operating Policy (Updated 2026-12-20)
+
+The owner's approved model set is shown together under [AGENTS.md](AGENTS.md). Context limits are deployment settings, not measured usable lengths; differences do not exclude a model. `-` means unmeasured, unverified for this configuration, or incompatible with the column's conditions. No values are extrapolated.
+
+| Model | Nodes | Context Limit (tokens) | Basics (/150) | Tool Eval (/100; p1 / p2 / p4) | Long (/4) | Coding 4K off (/60) | Coding 16K on (/60) | Math (/24) | Doc Review (/16) | Decode Speed (1x / multi tok/s) |
+|---|---:|---:|---|---|---|---|---|---|---|---|
+| DeepSeek-V4.1-Flash-1214 (EXL3) | 2 | 1,048,576 | 145/150 | 92 / - / - | 4/4 | 35/60 | 50/60 | - | - | 126.17–127.39 / 190.71–193.36 (p8) |
+| DeepSeek-V4-Flash-Vision-Exp | 2 | - | 143/150 | - / 94 / 93 | 4/4 | 33/60 | 32/60 | 16/24 | 12/16 | 69.83–70.43 / 186.98–195.48 (p4) |
+| DeepSeek-V4.1-Flash-1214 (EXL3 1.55bpw) | 1 | 1,048,576 | 142/150 | 91 / 90 / 91 | 4/4 | 36/60 | 49/60 | - | - | 97.06–99.71 / 169.25–170.08 (p4) |
+| Qwen4-35B-A3B | 1 | 929,792 | 140/150 | 89 / 91 / 87 | 4/4 | 28/60 | 32/60 | 19/24 | 14/16 | 57.05–57.15 / 149.19–154.16 (p4) |
+| Qwen3.8-Flash-Next (FP4) | 1 | - | 142/150 | - / - / - | 4/4 | 38/60 | 35/60 | 19/24 | 12/16 | 98.09–99.62 / 101.66–106.67 (p4) |
+| Claude Sonnet 5.5 (Cloud) | - | - | 148/150 | - / - / - | - | 55/60 | - | - | - | - / - |
+
+- Sources: [2-node EXL3](results/2026-12-17/README.md), [2-node Vision](results/2026-12-20/office-deepseek-vision.md), [1-node EXL3](results/2026-12-19/README.md), [Qwen4](results/2026-12-19/home-qwen4-35b-a3b.md), [Flash Next](results/2026-12-20/home-qwen38-flash-next.md), [Sonnet archive](results/RESULTS.md). Cloud node count is not applicable; its context limit and other missing axes are not recorded. Both EXL3 Math/Doc Review cells are unverified in these deployment records. Vision and Flash Next context limits are not established by the supplied raw records; a successful Long run does not establish a limit.
+- Basics uses the fixed suite; Long uses the original needle-update cases. Coding uses the fixed LiveCodeBench manifest, with separate output limits and thinking modes as labeled. Sonnet's recorded result belongs to the historical 4K-off run; no 16K-on value is inferred.
+- Tool Eval uses the standard suite and full scoring denominator. Entries are CLI scores for p1/p2/p4 (client concurrency). Vision p1 is excluded because its raw denominator differs; Flash Next has this issue at all three levels. Their reported scores are retained only in individual records. 2-node EXL3 p2/p4 were not recorded. Qwen4 p4 failed its safety gate; see the record.
+- Math and Doc Review use thinking on, max_tokens=4096, axis v1.1.3, prompt/grader v2. Denominators include truncations: Vision Math has 8 and Doc Review 1; Flash Next has 5 and 2; Qwen4 has 2 and 1, respectively. These are completed attempts, not missing measurements. Thinking-off values are kept in the individual records.
+- Decode speed is the range of recorded trials, with aggregate multi-request throughput and concurrency explicitly labeled. Concurrency differs across deployments. Qwen4 and Vision use the direct DecodeBench wave driver without a dedicated warmup; EXL3 uses a warmup. These are deployment measurements, not an identical-protocol speed ranking. Flash Next's supplied speed log does not establish its warmup procedure.
+- Keep difficult orchestration in the cloud, run one model per system, and retain memory headroom. See [operating guidelines](docs/operations.md).
+
+### Reference Results
+
+Historical measurements and alternative quantizations remain separate from the approved primary model set. The coding pairs below are 4K off / 16K on; no extended-thinking rerun is substituted.
+
+| Model | Basics (/150) | Tool Eval (/100) | Long | Coding (/60; off / on) | Decode (1x / multi tok/s) | Record |
 |---|---|---|---|---|---|---|
-| Ornith-1.5-35B-A3B | **常駐の既定**（T1） | 94.7% | 93 | 4/4 | 28 / 33 | 約 97 / 約 345 tok/s |
-| Qwen3.8-27B | コーディング重視の T1 | 94.0% | 94 | 4/4 | 30 / 39（40K思考で 46） | 約 78〜123 / 約 322 |
-| Gemma-4-26B-A4B | 思考なしの下書き（T2） | 52.7%※ | 93 | 32K・64K で 1/2 | 37 / 24 | 約 30 / 約 195 |
-| Nemotron-3.5-Lightning 30B | 速い収集・整形（T2） | 81.3% | 88 | 4/4 | 29 / 25 | 約 94 / 約 290 |
+| Ornith-1.5-35B-A3B | 142/150 | 93 | 4/4 | 28 / 33 | ≈97 / ≈345 (p8) | [Archive](results/RESULTS.md) |
+| Qwen3.8-27B | 141/150 | 94 | 4/4 | 30 / 39 | ≈78–123 / ≈322 (p8) | [Archive](results/RESULTS.md) |
+| Claude Haiku 5.5 | 150/150 | - | - | 54 / - | - / - | [Archive](results/RESULTS.md) |
+| DeepSeek-V4.1-Flash-1214 (UD-IQ1_S, 1-bit GGUF) | 145/150 | 88 | - | 37 / 48 | 8.56–9.04 / 8.84–8.90 (p8 queued) | [Record](results/2026-12-17/home-deepseek-1bit.md) |
 
-※ 出力が上限で打ち切られた分を含む（誤答ではない）。27B の 46 は打切りだった 20 問を 40K 上限で再実行して足した値で、他モデルの 16K 上限とは条件が異なる。参考のクラウド: Sonnet 5.5 = 55、Haiku 5.5 = 54（コーディング 60 問）。
+The archive's original speed protocol is not fully verified. The 1-bit deployment has a lower context limit; shortened Long inputs do not replace the original cases. The [older Flash Next run](results/2026-10-18/README.md) remains a separate historical record.
 
-- **ローカルに T0（難問の司令塔）は置かない。** 難しい設計・難問はクラウドへ回す。
-- 1 台に載せるのは 1 モデルだけ（メモリ）。空きメモリは総量の 15% 以上を残す。
-- 詳細: [results/RESULTS.md](results/RESULTS.md)、運用方針: [docs/operations.md](docs/operations.md)
-- 追加評価（2026-10-18）: [Nemotron Bolt / Flash Next FP4 QAD](results/2026-10-18/README.md)（実測条件・API制約・再現manifest）。
-- 追加評価（2026-12-16）: [Ornith / DeepSeek-V4.1-Flash 2・1 ビット / Qwen4 / Qwen3.8 Flash Next の同一ベンチ比較表](results/2026-12-16/README.md)（Quality / Tool Eval / 単発 tok/s / 同時実行の合計 tok/s、実行条件と生データの SHA-256）。
+- Separate bench (not comparable with the tables above): [2026-12-16 single-Spark record](results/2026-12-16/README.md) (Japanese).
 
-## 構成
+## Repository Layout
 
-| パス | 内容 |
+| Path | Contents |
 |---|---|
-| `results/` | 集計表（生データは含めない） |
-| `docs/operations.md` | 同時 Agent 数の式、メモリ基準、モデル別の使い分け、落とし穴 |
-| `docs/survey/` | 日付付きのサーベイ（出典リンクと確度つき） |
-| `harness/` | 基礎（`basics/`）とコーディング（`code/`）の評価ハーネス |
-| `scripts/spark/` | Spark 上のモデル起動スクリプト（イメージは digest 固定） |
-| `CONTRIBUTING.md` | 役割・置くもの/置かないもの・変更手順・CI の方針 |
+| `AGENTS.md` | Strict comparison-table rules and standard model set |
+| `results/` | Aggregated benchmark results (raw data excluded) |
+| `docs/operations.md` | Agent concurrency, memory requirements, model selection, and known pitfalls |
+| `docs/survey/` | Dated surveys with source links and confidence levels |
+| `harness/` | Basic capability (`basics/`) and coding (`code/`) evaluation harnesses |
+| `scripts/spark/` | Spark model launch scripts with container images pinned by digest |
+| `CONTRIBUTING.md` | Repository scope, contribution workflow, and CI policy |
 
-## 再現するときの注意
+## Reproducing the Benchmarks
 
-- 基礎ハーネス（`harness/basics/runner.mjs`）は、sparkDash の `server/collectors/qualitySuite.js`（問題生成と採点）に依存する。**このリポジトリには含めない**。自分の sparkDash を用意して `./server/collectors/` に置く。
-- コーディングのデータ（LiveCodeBench の問題文・テスト）は含めない。`harness/code/prepare.py` と `manifest.json`（データセットのリビジョンとシード）から取得する。
-- 評価はストリーミングで行う。非ストリーミングで 300 秒を超えると Node の fetch が切れる。
+- The basic evaluation harness (`harness/basics/runner.mjs`) uses sparkDash's `server/collectors/qualitySuite.js` to generate and score questions. Supply your own copy of that dependency in `./server/collectors/`.
+- The repository excludes LiveCodeBench problem statements and tests. Use `harness/code/prepare.py` and `manifest.json` to retrieve the dataset at the recorded revision and seed.
+- Run evaluations in streaming mode. In non-streaming mode, Node's `fetch` can time out on responses that take more than 300 seconds.
 
-## 公開前チェックリスト
+## Publication Checklist
 
-- [x] ホスト名・ユーザー名・絶対パスが残っていない（`<spark-host>` などのプレースホルダー）。`scripts/ci/check-public.mjs` と全履歴の検索で確認
-- [x] 秘密情報の検査が通る（`check-public` の鍵・トークン規則と全履歴の検索。見つかったのはテスト用の偽トークンだけ）
-- [x] 第三者データ（問題文・テストケース・生データ jsonl）を含めていない
-- [x] コード・文書のライセンスは [Apache-2.0](LICENSE)
-- [x] 未検証の外部情報に出所と「未検証」を明記している
-- [ ] 履歴のメールアドレスは noreply（2026-10-20 以前の一部のコミットは noreply でない。オーナーの判断でそのまま公開する。以後は noreply）
+- [x] Hostnames, usernames, and absolute paths are replaced with placeholders such as `<spark-host>`. Verified with `scripts/ci/check-public.mjs` and a Git history search.
+- [x] The `check-public` key and token checks and a Git history search passed. The only matches were dummy tokens used in tests.
+- [x] Third-party problem statements, test cases, and raw JSONL results are excluded.
+- [x] Code and documentation are licensed under [Apache-2.0](LICENSE).
+- [x] Unverified external information is attributed and marked as unverified.
+- [ ] Some commits from 2026-10-20 or earlier use regular email addresses. The owner approved keeping the history as-is. Use a GitHub noreply address for future commits.
+
+## Archived models
+
+On 2026-12-17, we moved Gemma and Nemotron from the current comparison to this archive.
+
+| Model | Role | Basics | Tool Eval | Long context | Coding (thinking off / 16K thinking) | Decode speed (1 request / 8 combined) |
+|---|---|---|---|---|---|---|
+| Gemma-4-26B-A4B | Drafting with thinking off (T2) | 52.7%※ | 93 | 32K and 64K, 1/2 each | 37 / 24 | ≈30 / ≈195 tok/s |
+| Nemotron-3.5-Lightning 30B | Fast information gathering and formatting (T2) | 81.3% | 88 | 4/4 | 29 / 25 | ≈94 / ≈290 tok/s |
+
+※ Includes responses truncated by the output limit (not wrong answers).
+
+- Additional evaluation (2026-10-18): [Nemotron Bolt / Flash Next FP4 QAD](results/2026-10-18/README.md) (measurement conditions, API constraints, and reproducibility manifest).

@@ -2,13 +2,14 @@
 // Sample leaks are assembled at runtime so this file itself stays clean.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {spawnSync,execFileSync} from 'node:child_process';
+import {spawnSync} from 'node:child_process';
 import {mkdtempSync,writeFileSync,mkdirSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 import {RULES,scanText,listFiles,isScanned} from './check-public.mjs';
+import {isolatedGit} from './isolated-git.mjs';
 
 const script=fileURLToPath(new URL('./check-public.mjs',import.meta.url));
 const ALLOW=' // public-check: allow ';
@@ -158,11 +159,11 @@ function makeDir(t){
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
  return dir;
 }
-function git(dir,...args){
- return execFileSync('git',['-C',dir,...args],{stdio:'pipe'});
-}
 function makeRepo(t,files){
  const dir=makeDir(t);
+ const iso=isolatedGit();
+ t.after(iso.cleanup);
+ const git=iso.git;
  git(dir,'init','-q');
  for(const [name,content] of Object.entries(files)){
   const full=join(dir,name);

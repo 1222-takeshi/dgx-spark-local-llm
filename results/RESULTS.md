@@ -3,6 +3,15 @@
 目的: ローカルモデルを T0（難問の司令塔）/ T1（実装・レビュー）/ T2（収集・整形）に振り分け、クラウドと比べる。
 生データ（jsonl）はこのリポジトリには含めない。最終更新: 2026-10-12。
 
+> **注記（歴史的アーカイブ）**: 本文の表は 2026-10-10〜12 時点の初期記録を不変のまま保存したものである（例外条件・欠測・計測待ち行を含む）。[AGENTS.md](../AGENTS.md) に準拠した最新の現行比較表は [README.md](../README.md) / [docs/README.ja.md](../docs/README.ja.md) を参照。
+
+- [2026-12-19 の Qwen4-35B-A3B 実測（DGX Spark 1 台、コンテキスト上限 929,792 トークン）](2026-12-19/home-qwen4-35b-a3b.md)。
+- 2026-12-19 の DeepSeek-V4.1-Flash-1214 実測: [DGX Spark 1 台（Mia EXL3 1.55bpw）](2026-12-19/README.md)。
+- 2026-12-17〜18 の DeepSeek-V4.1-Flash-1214 実測: [DGX Spark 2 台（Mia EXL3）](2026-12-17/README.md)と[DGX Spark 1 台（UD-IQ1_S 1-bit）](2026-12-17/home-deepseek-1bit.md)。
+- 2026-12-16 の再計測: [Ornith の基礎と LiveCodeBench](2026-12-16-ornith.md)。
+
+- 2026-12-20 確定: [2 台 Vision](2026-12-20/office-deepseek-vision.md)、[1 台 Flash Next FP4](2026-12-20/home-qwen38-flash-next.md)。
+
 ## 1. 比較表（ローカル＋クラウド参照）
 
 測定条件: 基礎は 150 問（6 カテゴリ×25）、コーディングは LiveCodeBench 60 問（easy 15 / medium 24 / hard 21）、Tool Eval は sparkDash の 69 シナリオ、長文脈は needle＋訂正（既定は 32K/128K 相当。Gemma はコンテキスト長 131072 のため 32K と 64K、Nemotron は約 16 万トークンで測定）。
