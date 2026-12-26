@@ -3,6 +3,8 @@
 import json,sys,os
 out=sys.argv[1];res={}
 SHARED=["qa","reason","arith","track","gsm8k"]
+# conc_<label>.json file labels that differ from the metrics keys.
+CONC_LABELS={"ds1":"deepseek-1bit","ds2":"deepseek-2bit"}
 for arg in sys.argv[2:]:
     label,d=arg.split("=",1);m={}
     p=d+"/quality-summary.json"
@@ -29,9 +31,11 @@ for arg in sys.argv[2:]:
         t=json.load(open(p));s=t["scores"]
         m["tool_eval"]={"final_score":t["final_score"],"points":"%s/%s"%(s["total_points"],s["max_points"]),"deployability":t.get("deployability"),"responsiveness":t.get("responsiveness"),
           "statuses":[x["status"] for x in s["scenario_results"]]}
-    p=os.path.join(os.path.dirname(os.path.abspath(out)),"conc_%s.json"%label)
-    for cand in (d+"/../../conc_%s.json"%label,):
-        pass
+    name="conc_%s.json"%CONC_LABELS.get(label,label)
+    for p in (os.path.join(d,"..","..",name),os.path.join(os.path.dirname(os.path.abspath(out)),name)):
+        if os.path.exists(p):
+            c=json.load(open(p));m["concurrency"]={"gen_max_tokens":c["gen_max_tokens"],"levels":c["levels"]}
+            break
     res[label]=m
 json.dump(res,open(out,"w"),indent=1,ensure_ascii=False)
 print(json.dumps(res,ensure_ascii=False)[:3000])

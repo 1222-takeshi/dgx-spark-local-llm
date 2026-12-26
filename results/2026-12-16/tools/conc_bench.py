@@ -9,7 +9,7 @@ PROMPT=("Write a detailed, continuous essay about the history and engineering of
  "Do not stop early; keep writing in plain prose without lists.")
 extra={}
 if "deepseek" in label: extra={"chat_template_kwargs":{"enable_thinking":False,"thinking":False,"thinking_mode":"chat"}}
-elif "qwen" in label: extra={"chat_template_kwargs":{"enable_thinking":False}}
+elif "qwen" in label or "ornith" in label: extra={"chat_template_kwargs":{"enable_thinking":False}}
 def one(res,i,tag):
     body={"model":model,"messages":[{"role":"user","content":PROMPT+" (request %s)"%tag}],"max_tokens":GEN,"temperature":0,"stream":True,"stream_options":{"include_usage":True},**extra}
     req=urllib.request.Request(base+"/chat/completions",data=json.dumps(body).encode(),headers={"Content-Type":"application/json"})

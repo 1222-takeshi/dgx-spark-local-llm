@@ -79,7 +79,7 @@
     "concurrency_test": {
       "tool": "results/2026-12-16/tools/conc_bench.py",
       "requests": "N identical streaming chat requests started together (N = 1,2,4,8; Flash Next also 5)",
-      "prompt": "one fixed ~57-75 token English essay prompt (tokenizer dependent)",
+      "prompt": "one shared ~57-75 token English essay prompt (tokenizer dependent) with a different (request ...) tag appended to each request",
       "max_tokens": 256,
       "temperature": 0,
       "thinking": "off",
