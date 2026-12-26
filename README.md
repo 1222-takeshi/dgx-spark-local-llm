@@ -39,6 +39,8 @@ Historical measurements and alternative quantizations remain separate from the a
 
 The archive's original speed protocol is not fully verified. The 1-bit deployment has a lower context limit; shortened Long inputs do not replace the original cases. The [older Flash Next run](results/2026-10-18/README.md) remains a separate historical record.
 
+- Separate bench (not comparable with the tables above): [2026-12-16 single-Spark record](results/2026-12-16/README.md) (Japanese).
+
 ## Repository Layout
 
 | Path | Contents |

@@ -1,0 +1,136 @@
+{
+  "date": "2026-12-16",
+  "timezone": "JST",
+  "status": {
+    "ornith": "complete",
+    "deepseek_q2": "partial (Quality 15 scored questions; MMLU Q1 transport error; later items not run); concurrency measured separately 2026-12-16 18:4x JST",
+    "deepseek_iq1": "complete (Quality, Decode/Prefill, Tool Eval, concurrency)",
+    "qwen4": "complete",
+    "qwen38_flash_next": "complete (run 2026-12-16 with the same bench; the 2026-10-18 evaluation is a different bench)"
+  },
+  "models": {
+    "ornith": {
+      "served_name": "ornith-1.5-35b-a3b-nvfp4",
+      "backend": "vLLM"
+    },
+    "deepseek_q2": {
+      "file_family": "DeepSeek-V4.1-Flash-1214-UD-Q2_K_XL",
+      "source": "Unsloth GGUF",
+      "backend": "llama.cpp llama-server",
+      "context_listed": 32768,
+      "thinking_flag": "thinking/chat (standard thinking_mode flag returned HTTP 500)",
+      "moe_placement": "--cpu-moe, -ngl 99"
+    },
+    "deepseek_iq1": {
+      "file_family": "DeepSeek-V4.1-Flash-1214-UD-IQ1_S",
+      "source": "Unsloth GGUF",
+      "backend": "llama.cpp llama-server",
+      "context_listed": 32768,
+      "moe_placement": "--n-cpu-moe 16",
+      "llama_server_slots": 4,
+      "thinking_flag": "thinking/chat"
+    },
+    "qwen4": {
+      "served_name": "qwen4",
+      "model": "RadixArk/Qwen4-35B-A3B-NVFP4 (derivative of Qwen/Qwen4-35B-A3B)",
+      "license": "Apache-2.0 per both model cards (checked 2026-12-16); an earlier note of a non-commercial license was not confirmed",
+      "backend": "vLLM (image vllm/vllm-openai:qwen4)",
+      "kv_cache_dtype": "fp8",
+      "speculative": "MTP, 3 draft tokens",
+      "max_model_len": 65536,
+      "max_num_seqs": 8,
+      "gpu_memory_utilization": 0.6
+    },
+    "qwen38_flash_next": {
+      "served_name": "Qwen3.8-Flash-Next",
+      "model": "nvidia/Qwen3.8-Flash-Next-FP4-Local @ b9ce18a6887e18c089fdea8509a33e63429a3300 (FP4 QAD)",
+      "backend": "Mia TensorFold single-Spark recipe @ 06df57f8a76c74fec908c87fdbc4dd702ff598f9 (image built 2026-10-18, same as the 2026-10-18 evaluation)",
+      "kv_cache_dtype": "fp8",
+      "drafts": "MTP",
+      "vision": false,
+      "parallel": 5,
+      "context": 131072,
+      "context_note": "262144 (used on 2026-10-18) was refused by the recipe's memory check (114 GiB available, ~116 needed); 131072 used instead",
+      "memory_reserve_gib": 28
+    }
+  },
+  "harness": {
+    "sparkdash_commit": "0bd535db7fa4fb1cd207dafbbc86e33447f7bce4",
+    "sparkdash_suite": "v1",
+    "sparkdash_scoring": "v2",
+    "tool_eval_bench_commit": "6d2790b67bab8b68b3d08708650617098991d667",
+    "tool_eval_bench_version": "3.3.1.dev1+g6d2790b67"
+  },
+  "settings": {
+    "concurrency": 1,
+    "request_timeout_s": 900,
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 1234,
+    "quality_questions": 21,
+    "quality_think_max_tokens": 768,
+    "quality_nothink_max_tokens": 256,
+    "tool_eval_scenarios": [
+      "TC-01",
+      "TC-02",
+      "TC-03"
+    ],
+    "tool_eval_max_turns": 3,
+    "concurrency_test": {
+      "tool": "results/2026-12-16/tools/conc_bench.py",
+      "requests": "N identical streaming chat requests started together (N = 1,2,4,8; Flash Next also 5)",
+      "prompt": "one shared ~57-75 token English essay prompt (tokenizer dependent) with a different (request ...) tag appended to each request",
+      "max_tokens": 256,
+      "temperature": 0,
+      "thinking": "off",
+      "warmup": "one request, excluded",
+      "client": "on the Spark itself (loopback)",
+      "aggregate_tok_s": "total completion tokens / wall time from first start to last end (includes prefill and queueing)",
+      "per_request_tok_s": "(tokens-1)/(end-first token), mean",
+      "repetitions": 1
+    },
+    "speed_probe": "SparkDash Decode (64 output tokens, short prompt) and Prefill (~130-160 token prompt); tok/s computed client-side the same way for every model: decode=(n-1)/(last-first token), prefill=prompt tokens/TTFT"
+  },
+  "raw_sha256": {
+    "ornith-20261216": {
+      "quality-summary.json": "a86bf82f2c089ddea74cf2994285901d976686d0acbfef0d0b376184c15d2fc5",
+      "sparkdash.jsonl": "63e1d0bb5a9d8183539fa5322228771060b40cc7a59f1c1be3c3b3666dade724",
+      "sparkdash-settings.json": "4731436c6a51a464fd7d8515b50c20b11afa77a5491b42aea948af342f2bb9a4",
+      "tool-eval.json": "85e975ee862f21d68c933166e69bc5b4b08ff52a1f026969bfca9ac1a23a3ae4"
+    },
+    "deepseek-20261216-compat": {
+      "quality-summary.json": "3c45f84be1aeabd0ed8968886afd02e4aa22af0b48e0939b85c94423cda6ec7a",
+      "sparkdash.jsonl": "5866235ee378fe22b59385df50613fd6a855538695090babfc6ded8becdeb291",
+      "sparkdash-settings.json": "eddac427c484f4704a68ef8db7ac85f40792c722494bb0779080fbc56d77be65"
+    },
+    "deepseek-20261216": {
+      "quality-summary.json": "096fe36d6814b5a4ee77eade0d17c7857ae80b2d8d3960c38a7a04b8d69d4508",
+      "sparkdash.jsonl": "99935d1c7cef3117b697e880cce6b2970d7a0fa2c820c72a497d4f3456e5bb9a",
+      "sparkdash-settings.json": "eddac427c484f4704a68ef8db7ac85f40792c722494bb0779080fbc56d77be65"
+    },
+    "deepseek-iq1-20261216": {
+      "quality-summary.json": "faaffeab2b87feb4c66e52d1a28316cc1f454364ad7d647d9e5d34b609d6c4f5",
+      "sparkdash.jsonl": "81e1bd39383e596fe3e858c5651a506edd170120b917abb889f8f6f373eaf02c",
+      "sparkdash-settings.json": "37640299b1dc6ae9802d964ff19b59bb22cfa68848ea14df8bd1e9cec975c372",
+      "tool-eval.json": "3bf51a68017e25d7aaed1a3e8b96b2ce2669320c28f0a6a06b20c186c6350e4a"
+    },
+    "qwen4-20261216": {
+      "quality-summary.json": "ceaf6defda99b7a22ee82d19c4ecab22b4a9304fa77ea3023c57b69d762bf540",
+      "sparkdash.jsonl": "ac9f0061b9ae0a0ba971ada413cb1cb8a822fa0315a8934caf76c7705ca4df5a",
+      "sparkdash-settings.json": "8f8f35fb4c380b8f5e49f3e13aa8dc46468f2b491eac286c2def3383faa6f4b1",
+      "tool-eval.json": "a511ec00fa6c78a17962c2c7c8f35cb8148385b63423347ed9c2531d1da8f5f4"
+    },
+    "qwen38flash-20261216": {
+      "quality-summary.json": "9fa1f21da3d83870c86a674552b886fe64a3cd53d338ba7a5918e2601ef41f30",
+      "sparkdash.jsonl": "03b1e10948d0c9c1054fe6b440a220cda12f378ff6d7d5ea530bbe5de0633a1a",
+      "sparkdash-settings.json": "9a068eaba8a3463bc6fea67e97aacfdc1385c627176cbbd09f47db24d6e32c26",
+      "tool-eval.json": "791ecfec610bf1cb49ccc384a455b1bae9b6b6d342aff741702151d2ebd1c161"
+    },
+    "concurrency-20261216": {
+      "conc_deepseek-1bit.json": "414b909ea453023e29dff50eea1364d2fdec2e7a1b91378a1fca4fc4c26bf38b",
+      "conc_deepseek-2bit.json": "f518494bbf799626bb5bfc3aa0cfe7034cc836963377aff6dff7539b2a3317b4",
+      "conc_qwen38flash.json": "5d8877e24715d5f1b772ef200d0132398ef28b53eac31e5ec849f9ee93b37b8b",
+      "conc_qwen4.json": "af474e6f8f352e630237d45c94398d90f6b8b8931fddfff497fb04d24c8e4a69"
+    }
+  }
+}
